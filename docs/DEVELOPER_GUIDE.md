@@ -1,0 +1,85 @@
+# Developer Workflow & Maintenance Guide
+
+Practical rules and workflows for anyone developing or maintaining the **DrPlus Patient Mobile App**.
+
+---
+
+## 1. Installing Packages Safely
+
+**CRITICAL:** Never install React Native or Expo libraries with plain `npm install <pkg>` when an Expo-compatible version exists — mismatched native versions break Expo Go and builds.
+
+Always run:
+
+```bash
+npx expo install <package-name>
+```
+
+After changing dependencies, verify compatibility:
+
+```bash
+npx expo install --fix
+npx expo-doctor
+```
+
+> **Expo Go vs Development Build:** Expo Go only includes Expo's bundled native modules. If you add a third-party library containing custom native iOS/Android code, you will need a development build (`npx expo run:android` / `npx expo run:ios` or `npx eas-cli@latest build --profile development`).
+
+---
+
+## 2. Coding & UI Standards
+
+1. **Theme Compliance:** Zero hardcoded hex colors, magic spacing numbers, or inline typography definitions. Import `theme` from `@/theme` (see [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md)).
+2. **Mobile-First Ergonomics:**
+   - Interactive controls must meet at least `theme.layout.minTouchTarget` (`44pt`).
+   - Use `Pressable` instead of legacy `TouchableOpacity`.
+   - Use `FlatList` (not `ScrollView` + `.map()`) for dynamic lists like Doctor Listings.
+   - Use `expo-image` for remote images (doctor avatars, banners) for caching and smooth transitions.
+3. **Safe Areas & Keyboard:**
+   - Respect notch/home-indicator insets with `SafeAreaView` from `react-native-safe-area-context`.
+   - Wrap forms (Login, Register, Change Password) in `KeyboardAvoidingView` with platform-appropriate behavior.
+4. **File & Symbol Naming:**
+   - Route files in `src/app/`: lowercase / kebab-case matching URL segments (e.g., `doctor-details.tsx` or `doctors/[id].tsx`).
+   - Component files in `src/components/`: `kebab-case.tsx` or `PascalCase.tsx` (keep consistent per folder), exporting PascalCase React components.
+   - Hooks: `use-*.ts` exporting `useSomething`.
+
+---
+
+## 3. Pre-Commit / Pre-PR Verification Checklist
+
+Before finishing any feature or opening a pull request, run:
+
+```bash
+# 1. TypeScript check (must exit with 0 errors)
+npx tsc --noEmit
+
+# 2. Expo project health check
+npx expo-doctor
+```
+
+Also verify manually:
+- [ ] Screen tested on mobile viewport (no clipped text, safe areas respected).
+- [ ] Loading, empty, and error states handled cleanly for any API screen.
+- [ ] No unused imports, dead files, or `console.log` debugging left behind.
+- [ ] Relevant documentation in `docs/` updated if new architecture patterns, env vars, or tokens were introduced.
+
+---
+
+## 4. Living Documentation Rule
+
+Whenever a major module is added or changed:
+- **New theme token or UI primitive?** Update [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md).
+- **New folder, state library, or navigation group?** Update [ARCHITECTURE.md](./ARCHITECTURE.md).
+- **New environment variable (`.env`) or API setup?** Document required keys in `.env.example` and below.
+- **Completed milestone?** Log it in Section 5 below so incoming developers immediately see project status.
+
+---
+
+## 5. Project Implementation Log
+
+| Stage | Status | Summary & Key Files |
+| --- | --- | --- |
+| **1. Global Theme & Cleanup** | Done | Centralized DrPlus tokens in `src/theme/`, cleaned starter boilerplate, added root `Stack` layout (`src/app/_layout.tsx`). |
+| **2. Home Screen & Bottom Tabs** | Done | Built full DrPlus Home Screen (`src/app/(tabs)/index.tsx`), modular components (`src/components/home/*`), shared SVG `Icon` & `BrandMark` (`src/components/ui/*`), website-synced copy (`src/constants/home-content.ts`), and 4-tab `BottomNavigation` (`Home`, `Find Doctors`, `Appointments`, `Profile`). See [HOME_SCREEN.md](./HOME_SCREEN.md). |
+| **3. Auth Screens UI (Sign In & Register)** | Done | Built responsive `Sign In` (`src/app/(auth)/sign-in.tsx`) & `Create Account` (`src/app/(auth)/register.tsx`) UI screens, reusable form components (`src/components/auth/*`), keyboard focus chaining, and password visibility toggles. API wiring pending. See [AUTH_SCREENS.md](./AUTH_SCREENS.md). |
+| **4. Doctor Listing, Search & Filters** | Next | Browse/search doctors with specialty & filter controls. |
+| **5. Doctor Details** | Planned | Detailed doctor profile view. |
+| **6. Auth APIs & Patient Profile (`/me`)** | Planned | Connect Login, Register, Logout, Change Password, and `/me` APIs. |
