@@ -8,6 +8,7 @@ export interface AuthCheckboxProps {
   onChange: (checked: boolean) => void;
   label: string;
   required?: boolean;
+  error?: string | undefined;
 }
 
 /**
@@ -18,29 +19,42 @@ export function AuthCheckbox({
   onChange,
   label,
   required = false,
+  error,
 }: AuthCheckboxProps) {
   return (
-    <Pressable
-      onPress={() => onChange(!checked)}
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked }}
-      accessibilityLabel={label}
-      style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}>
-      <View style={[styles.box, checked && styles.boxChecked]}>
-        {checked ? (
-          <Icon name="check" size={14} color={theme.colors.textInverse} strokeWidth={2.5} />
-        ) : null}
-      </View>
+    <View style={styles.wrapper}>
+      <Pressable
+        onPress={() => onChange(!checked)}
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked }}
+        accessibilityLabel={label}
+        style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}>
+        <View
+          style={[
+            styles.box,
+            Boolean(error) && !checked && styles.boxError,
+            checked && styles.boxChecked,
+          ]}>
+          {checked ? (
+            <Icon name="check" size={14} color={theme.colors.textInverse} strokeWidth={2.5} />
+          ) : null}
+        </View>
 
-      <Text style={styles.label}>
-        {label}
-        {required ? <Text style={styles.requiredMark}> *</Text> : null}
-      </Text>
-    </Pressable>
+        <Text style={styles.label}>
+          {label}
+          {required ? <Text style={styles.requiredMark}> *</Text> : null}
+        </Text>
+      </Pressable>
+
+      {error ? <Text style={styles.errorText}>{error}</Text> : null}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  wrapper: {
+    gap: theme.spacing.xxs,
+  },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -61,6 +75,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  boxError: {
+    borderColor: theme.colors.error,
+  },
   boxChecked: {
     backgroundColor: theme.colors.primary,
     borderColor: theme.colors.primary,
@@ -73,5 +90,10 @@ const styles = StyleSheet.create({
   requiredMark: {
     color: theme.colors.error,
     fontWeight: theme.typography.fontWeight.semibold,
+  },
+  errorText: {
+    ...theme.typography.variants.caption,
+    color: theme.colors.error,
+    paddingHorizontal: theme.spacing.xs,
   },
 });

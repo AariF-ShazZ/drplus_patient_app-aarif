@@ -54,14 +54,18 @@ drplus_patient_app/
 │   ├── DESIGN_SYSTEM.md    # Complete @/theme token reference & UI rules
 │   ├── DEVELOPER_GUIDE.md  # Onboarding, workflow, package rules & feature log
 │   ├── HOME_SCREEN.md      # Home Screen sections, components & website parity guide
-│   └── AUTH_SCREENS.md     # Sign In & Create Account UI components & routing guide
+│   ├── AUTH_SCREENS.md     # Sign In, Register, Forgot & Reset Password guide
+│   ├── PROFILE_ACCOUNT.md  # My Profile, Settings & Change Password responsive UI guide
+│   └── STATE_AND_API.md    # Redux Toolkit store, Axios 401 refresh & /v1/auth/* guide
 ├── src/
 │   ├── app/                # Expo Router screens & layouts ONLY
-│   │   ├── _layout.tsx     # Root Stack navigator & SafeArea setup
+│   │   ├── _layout.tsx     # Root Provider, SessionBootstrap & Stack navigator
 │   │   ├── (tabs)/         # Bottom Tabs (Home, Find Doctors, Appointments, Profile)
-│   │   └── (auth)/         # Auth screens (Sign In, Create Account)
-│   ├── components/         # Reusable UI, Auth, Navigation, and Home components
-│   ├── constants/          # Website-synced static content (home-content, auth-content)
+│   │   └── (auth)/         # Auth screens (Sign In, Register, Forgot/Reset Password)
+│   ├── components/         # Reusable UI, Auth, Profile, Navigation, and Home components
+│   ├── constants/          # Website-synced static content (home, auth, profile)
+│   ├── services/           # Axios client (`api/`), SecureStore, and Auth endpoints (`auth/`)
+│   ├── store/              # Redux Toolkit store, typed hooks, `auth` slice & async thunks
 │   └── theme/              # Centralized DrPlus Design System (@/theme)
 ├── app.json                # Expo app & native configuration (CNG)
 ├── tsconfig.json           # TypeScript config & path aliases (@/* -> ./src/*)
@@ -79,3 +83,6 @@ New to the project? Read these guides in order:
 3. **[Developer Workflow & Maintenance Guide](./docs/DEVELOPER_GUIDE.md)** — Adding packages safely, coding conventions, validation checklist, and feature progress log.
 4. **[Home Screen & Bottom Navigation Guide](./docs/HOME_SCREEN.md)** — Breakdown of Home sections, components, website content sync, and tab navigation.
 5. **[Authentication Screens Guide](./docs/AUTH_SCREENS.md)** — Breakdown of Sign In & Create Account screens, reusable form components, and future API hooks.
+6. **[Patient Profile & My Account Guide](./docs/PROFILE_ACCOUNT.md)** — Breakdown of Profile, Settings, and Change Password sections, responsive breakpoints, and `/me` integration points.
+7. **[Redux Toolkit, Axios & Auth API Guide](./docs/STATE_AND_API.md)** — Complete reference for `.env`, Axios 401 token refresh, `expo-secure-store`, Redux slices/thunks, and all 8 `/v1/auth/*` endpoints.
+8. **[Android APK Build & Team Sharing Guide](./docs/ANDROID_APK_GUIDE.md)** — Step-by-step guide to building and sharing downloadable `.apk` builds via EAS Cloud.

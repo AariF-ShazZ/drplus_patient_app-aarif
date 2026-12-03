@@ -2,6 +2,7 @@ import { type ComponentRef, type Ref, useState } from 'react';
 import {
   Pressable,
   StyleSheet,
+  Text,
   TextInput,
   type TextInputProps,
   View,
@@ -12,21 +13,25 @@ import { theme } from '@/theme';
 
 export interface AuthTextFieldProps
   extends Omit<TextInputProps, 'style' | 'placeholderTextColor'> {
-  icon: IconName;
+  icon?: IconName;
   accessibilityLabel: string;
   /** Renders password visibility eye toggle when true. */
   isPassword?: boolean;
+  /** Validation or backend field error message. */
+  error?: string | undefined;
   inputRef?: Ref<ComponentRef<typeof TextInput>>;
 }
 
 /**
  * Reusable themed text input for DrPlus authentication screens.
- * Supports leading vector icon, soft tinted focus highlight, and show/hide password toggle.
+ * Supports leading vector icon, soft tinted focus highlight, field-level error message,
+ * and show/hide password toggle.
  */
 export function AuthTextField({
   icon,
   accessibilityLabel,
   isPassword = false,
+  error,
   inputRef,
   onFocus,
   onBlur,
@@ -34,54 +39,71 @@ export function AuthTextField({
 }: AuthTextFieldProps) {
   const [isFocused, setIsFocused] = useState(false);
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
+  const hasError = Boolean(error);
+
+  const iconColor = hasError
+    ? theme.colors.error
+    : isFocused
+      ? theme.colors.primary
+      : theme.colors.textSecondary;
 
   return (
-    <View style={[styles.container, isFocused && styles.containerFocused]}>
-      <View style={styles.leadingIcon}>
-        <Icon
-          name={icon}
-          size={18}
-          color={isFocused ? theme.colors.primary : theme.colors.textSecondary}
+    <View style={styles.fieldWrapper}>
+      <View
+        style={[
+          styles.container,
+          isFocused && styles.containerFocused,
+          hasError && styles.containerError,
+        ]}>
+        {icon ? (
+          <View style={styles.leadingIcon}>
+            <Icon name={icon} size={18} color={iconColor} />
+          </View>
+        ) : null}
+
+        <TextInput
+          ref={inputRef}
+          accessibilityLabel={accessibilityLabel}
+          placeholderTextColor={theme.colors.textMuted}
+          secureTextEntry={isPassword && !isPasswordVisible}
+          autoCorrect={false}
+          onFocus={(event) => {
+            setIsFocused(true);
+            onFocus?.(event);
+          }}
+          onBlur={(event) => {
+            setIsFocused(false);
+            onBlur?.(event);
+          }}
+          style={styles.input}
+          {...inputProps}
         />
+
+        {isPassword ? (
+          <Pressable
+            onPress={() => setIsPasswordVisible((prev) => !prev)}
+            accessibilityRole="button"
+            accessibilityLabel={isPasswordVisible ? 'Hide password' : 'Show password'}
+            hitSlop={6}
+            style={({ pressed }) => [styles.eyeButton, pressed && styles.eyeButtonPressed]}>
+            <Icon
+              name={isPasswordVisible ? 'eye-off' : 'eye'}
+              size={20}
+              color={theme.colors.primary}
+            />
+          </Pressable>
+        ) : null}
       </View>
 
-      <TextInput
-        ref={inputRef}
-        accessibilityLabel={accessibilityLabel}
-        placeholderTextColor={theme.colors.textMuted}
-        secureTextEntry={isPassword && !isPasswordVisible}
-        autoCorrect={false}
-        onFocus={(event) => {
-          setIsFocused(true);
-          onFocus?.(event);
-        }}
-        onBlur={(event) => {
-          setIsFocused(false);
-          onBlur?.(event);
-        }}
-        style={styles.input}
-        {...inputProps}
-      />
-
-      {isPassword ? (
-        <Pressable
-          onPress={() => setIsPasswordVisible((prev) => !prev)}
-          accessibilityRole="button"
-          accessibilityLabel={isPasswordVisible ? 'Hide password' : 'Show password'}
-          hitSlop={6}
-          style={({ pressed }) => [styles.eyeButton, pressed && styles.eyeButtonPressed]}>
-          <Icon
-            name={isPasswordVisible ? 'eye-off' : 'eye'}
-            size={20}
-            color={theme.colors.primary}
-          />
-        </Pressable>
-      ) : null}
+      {error ? <Text style={styles.errorText}>{error}</Text> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  fieldWrapper: {
+    gap: theme.spacing.xs,
+  },
   container: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -98,6 +120,11 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.primarySoft,
     borderWidth: theme.layout.borderWidthFocus,
     borderColor: theme.colors.borderFocus,
+  },
+  containerError: {
+    backgroundColor: theme.colors.errorLight,
+    borderWidth: theme.layout.borderWidthFocus,
+    borderColor: theme.colors.error,
   },
   leadingIcon: {
     alignItems: 'center',
@@ -120,5 +147,10 @@ const styles = StyleSheet.create({
   },
   eyeButtonPressed: {
     backgroundColor: theme.colors.primaryLight,
+  },
+  errorText: {
+    ...theme.typography.variants.caption,
+    color: theme.colors.error,
+    paddingHorizontal: theme.spacing.xs,
   },
 });

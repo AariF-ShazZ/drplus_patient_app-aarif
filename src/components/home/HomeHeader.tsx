@@ -1,9 +1,11 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { BrandMark } from '@/components/ui/BrandMark';
 import { Icon } from '@/components/ui/Icon';
+import { getInitials } from '@/constants/profile-content';
+import { selectAuthUser, useAppSelector } from '@/store';
 import { theme } from '@/theme';
 
 export interface HomeHeaderProps {
@@ -14,7 +16,7 @@ export interface HomeHeaderProps {
 
 /**
  * Compact sticky mobile header for the DrPlus Home Screen.
- * Includes BrandMark, notification bell with unread indicator, and patient profile avatar button.
+ * Shows the signed-in patient's initials inside the avatar ring when authenticated.
  */
 export function HomeHeader({
   onNotificationPress,
@@ -22,6 +24,7 @@ export function HomeHeader({
   hasUnreadNotifications = true,
 }: HomeHeaderProps) {
   const insets = useSafeAreaInsets();
+  const user = useAppSelector(selectAuthUser);
 
   return (
     <View style={[styles.wrapper, { paddingTop: insets.top }]}>
@@ -45,16 +48,20 @@ export function HomeHeader({
           <Pressable
             onPress={onProfilePress}
             accessibilityRole="button"
-            accessibilityLabel="Open patient profile"
+            accessibilityLabel={user ? `Profile: ${user.displayName}` : 'Open patient profile'}
             style={({ pressed }) => [styles.avatarButton, pressed && styles.avatarButtonPressed]}>
-            <View style={styles.avatarCircle}>
-              <Svg width={24} height={24} viewBox="0 0 24 24" fill="none" accessible={false}>
-                <Circle cx="12" cy="8.5" r="3.6" fill={theme.colors.primary} />
-                <Path
-                  d="M5.5 19.5c0-3.2 2.9-5.5 6.5-5.5s6.5 2.3 6.5 5.5"
-                  fill={theme.colors.primary}
-                />
-              </Svg>
+            <View style={[styles.avatarCircle, user && styles.avatarCircleActive]}>
+              {user ? (
+                <Text style={styles.avatarInitials}>{getInitials(user.displayName)}</Text>
+              ) : (
+                <Svg width={24} height={24} viewBox="0 0 24 24" fill="none" accessible={false}>
+                  <Circle cx="12" cy="8.5" r="3.6" fill={theme.colors.primary} />
+                  <Path
+                    d="M5.5 19.5c0-3.2 2.9-5.5 6.5-5.5s6.5 2.3 6.5 5.5"
+                    fill={theme.colors.primary}
+                  />
+                </Svg>
+              )}
             </View>
           </Pressable>
         </View>
@@ -125,5 +132,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
+  },
+  avatarCircleActive: {
+    borderColor: theme.colors.primary,
+  },
+  avatarInitials: {
+    fontFamily: theme.typography.fontFamily.bold,
+    fontSize: theme.typography.fontSize.xs,
+    fontWeight: theme.typography.fontWeight.bold,
+    color: theme.colors.primaryDark,
   },
 });

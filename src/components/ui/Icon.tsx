@@ -9,9 +9,12 @@ import { theme } from '@/theme';
 const ICON_PATHS = {
   plus: ['M12 5v14', 'M5 12h14'],
   check: ['M5 12.5l4.5 4.5L19.5 7'],
+  close: ['M6 6l12 12', 'M18 6L6 18'],
   search: ['M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z', 'M20 20l-4.35-4.35'],
   'chevron-right': ['M9 6l6 6-6 6'],
+  'chevron-down': ['M6 9l6 6 6-6'],
   'arrow-right': ['M5 12h14', 'M13 6l6 6-6 6'],
+  info: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M12 11v5', 'M12 8h.01'],
   bell: ['M6 16v-5a6 6 0 1 1 12 0v5l2 2H4l2-2z', 'M10 20h4'],
   user: ['M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', 'M4 20c0-3.5 3.6-6 8-6s8 2.5 8 6'],
   mail: [
@@ -59,6 +62,41 @@ const ICON_PATHS = {
     'M17.5 4.5h3',
   ],
   clock: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M12 7v5l3 2'],
+  settings: [
+    'M12 3v2.5',
+    'M12 18.5V21',
+    'M5.05 5.05l1.77 1.77',
+    'M17.18 17.18l1.77 1.77',
+    'M3 12h2.5',
+    'M18.5 12H21',
+    'M5.05 18.95l1.77-1.77',
+    'M17.18 6.82l1.77-1.77',
+  ],
+  pencil: ['M4 20h4L19 9l-4-4L4 16v4z', 'M13.5 6.5l4 4'],
+  'map-pin': ['M12 21s7-6.8 7-12a7 7 0 1 0-14 0c0 5.2 7 12 7 12z'],
+  image: ['M5 5h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z', 'M4.5 16l4.5-4.5 3 3 2.5-2.5 5 5'],
+  upload: ['M12 16V5', 'M8 9l4-4 4 4', 'M5 20h14'],
+  download: ['M12 4v11', 'M8 11l4 4 4-4', 'M5 20h14'],
+  globe: [
+    'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z',
+    'M3.5 12h17',
+    'M12 3c2.8 3.8 2.8 14.2 0 18',
+    'M12 3c-2.8 3.8-2.8 14.2 0 18',
+  ],
+  message: ['M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H8l-4 4V6a1 1 0 0 1 1-1z'],
+  trash: ['M5 7h14', 'M10 7V4.5h4V7', 'M7 7l1 12.5a1 1 0 0 0 1 .9h6a1 1 0 0 0 1-.9L17 7'],
+  sun: [
+    'M12 3v2',
+    'M12 19v2',
+    'M5 12H3',
+    'M21 12h-2',
+    'M6.3 6.3l1.4 1.4',
+    'M16.3 16.3l1.4 1.4',
+    'M17.7 6.3l-1.4 1.4',
+    'M7.7 16.3l-1.4 1.4',
+  ],
+  building: ['M5 20V6l7-3 7 3v14', 'M9 20v-5h6v5', 'M9 9.5h.01', 'M15 9.5h.01', 'M9 12.5h.01', 'M15 12.5h.01'],
+  'log-out': ['M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4', 'M16 17l5-5-5-5', 'M21 12H9'],
 } as const;
 
 export type IconName = keyof typeof ICON_PATHS;
@@ -109,6 +147,16 @@ export function Icon({
       {name === 'eye' ? (
         <Circle cx="12" cy="12" r="3" stroke={color} strokeWidth={strokeWidth} />
       ) : null}
+      {name === 'settings' ? (
+        <Circle cx="12" cy="12" r="3.5" stroke={color} strokeWidth={strokeWidth} />
+      ) : null}
+      {name === 'sun' ? (
+        <Circle cx="12" cy="12" r="3.5" stroke={color} strokeWidth={strokeWidth} />
+      ) : null}
+      {name === 'map-pin' ? (
+        <Circle cx="12" cy="9" r="2.2" stroke={color} strokeWidth={strokeWidth} />
+      ) : null}
+      {name === 'image' ? <Circle cx="9" cy="9" r="1.3" fill={color} /> : null}
     </Svg>
   );
 }

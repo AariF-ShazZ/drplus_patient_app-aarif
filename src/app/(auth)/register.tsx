@@ -1,30 +1,49 @@
 import { router } from 'expo-router';
-import { type ComponentRef, useRef, useState } from 'react';
+import { type ComponentRef, useRef } from 'react';
 import type { TextInput } from 'react-native';
 
+import { AuthScreenLayout } from '@/components/auth';
 import {
-  AuthCheckbox,
-  AuthPrimaryButton,
-  AuthScreenLayout,
-  AuthTextField,
-} from '@/components/auth';
+  Form,
+  FormCheckboxField,
+  FormSubmitButton,
+  FormTextField,
+} from '@/components/forms';
 import { REGISTER_CONTENT } from '@/constants/auth-content';
+import {
+  mapRegisterError,
+  type RegisterFormValues,
+  registerSchema,
+} from '@/services/auth';
+import { registerUser, useAppDispatch } from '@/store';
 
 /**
- * DrPlus Patient Registration Screen (UI stage — API & validation wiring will be added next).
+ * DrPlus Patient Registration Screen (`POST /v1/auth/register`).
+ * Powered by the reusable `@/components/forms` library (React Final Form + Yup).
  */
 export default function RegisterScreen() {
-  const [fullName, setFullName] = useState('');
-  const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const dispatch = useAppDispatch();
 
   const emailRef = useRef<ComponentRef<typeof TextInput>>(null);
   const phoneRef = useRef<ComponentRef<typeof TextInput>>(null);
   const passwordRef = useRef<ComponentRef<typeof TextInput>>(null);
   const confirmPasswordRef = useRef<ComponentRef<typeof TextInput>>(null);
+
+  async function handleRegister(values: RegisterFormValues) {
+    await dispatch(
+      registerUser({
+        fullName: values.fullName,
+        email: values.email,
+        mobileNumber: values.mobileNumber,
+        password: values.password,
+      }),
+    ).unwrap();
+
+    router.replace({
+      pathname: '/(auth)/sign-in',
+      params: { registered: '1' },
+    });
+  }
 
   return (
     <AuthScreenLayout
@@ -33,89 +52,84 @@ export default function RegisterScreen() {
       footerPrompt={REGISTER_CONTENT.footerPrompt}
       footerActionLabel={REGISTER_CONTENT.footerActionLabel}
       onFooterActionPress={() => router.replace('/(auth)/sign-in')}>
-      <AuthTextField
-        icon="user"
-        accessibilityLabel="Full name"
-        placeholder={REGISTER_CONTENT.fullNamePlaceholder}
-        value={fullName}
-        onChangeText={setFullName}
-        autoCapitalize="words"
-        autoComplete="name"
-        textContentType="name"
-        returnKeyType="next"
-        submitBehavior="submit"
-        onSubmitEditing={() => emailRef.current?.focus()}
-      />
+      <Form
+        schema={registerSchema}
+        mapError={mapRegisterError}
+        errorTitle="Could not create the account"
+        onSubmit={handleRegister}>
+        <FormTextField
+          name="fullName"
+          icon="user"
+          placeholder={REGISTER_CONTENT.fullNamePlaceholder}
+          autoCapitalize="words"
+          autoComplete="name"
+          textContentType="name"
+          returnKeyType="next"
+          submitBehavior="submit"
+          onSubmitEditing={() => emailRef.current?.focus()}
+        />
 
-      <AuthTextField
-        inputRef={emailRef}
-        icon="mail"
-        accessibilityLabel="Email address"
-        placeholder={REGISTER_CONTENT.emailPlaceholder}
-        value={email}
-        onChangeText={setEmail}
-        keyboardType="email-address"
-        autoCapitalize="none"
-        autoComplete="email"
-        textContentType="emailAddress"
-        returnKeyType="next"
-        submitBehavior="submit"
-        onSubmitEditing={() => phoneRef.current?.focus()}
-      />
+        <FormTextField
+          name="email"
+          inputRef={emailRef}
+          icon="mail"
+          placeholder={REGISTER_CONTENT.emailPlaceholder}
+          keyboardType="email-address"
+          autoCapitalize="none"
+          autoComplete="email"
+          textContentType="emailAddress"
+          returnKeyType="next"
+          submitBehavior="submit"
+          onSubmitEditing={() => phoneRef.current?.focus()}
+        />
 
-      <AuthTextField
-        inputRef={phoneRef}
-        icon="phone"
-        accessibilityLabel="Phone number"
-        placeholder={REGISTER_CONTENT.phonePlaceholder}
-        value={phone}
-        onChangeText={setPhone}
-        keyboardType="phone-pad"
-        autoComplete="tel"
-        textContentType="telephoneNumber"
-        returnKeyType="next"
-        submitBehavior="submit"
-        onSubmitEditing={() => passwordRef.current?.focus()}
-      />
+        <FormTextField
+          name="mobileNumber"
+          inputRef={phoneRef}
+          icon="phone"
+          placeholder={REGISTER_CONTENT.phonePlaceholder}
+          keyboardType="phone-pad"
+          autoComplete="tel"
+          textContentType="telephoneNumber"
+          returnKeyType="next"
+          submitBehavior="submit"
+          onSubmitEditing={() => passwordRef.current?.focus()}
+        />
 
-      <AuthTextField
-        inputRef={passwordRef}
-        icon="lock"
-        accessibilityLabel="Password"
-        placeholder={REGISTER_CONTENT.passwordPlaceholder}
-        value={password}
-        onChangeText={setPassword}
-        isPassword
-        autoCapitalize="none"
-        autoComplete="new-password"
-        textContentType="newPassword"
-        returnKeyType="next"
-        submitBehavior="submit"
-        onSubmitEditing={() => confirmPasswordRef.current?.focus()}
-      />
+        <FormTextField
+          name="password"
+          inputRef={passwordRef}
+          icon="lock"
+          placeholder={REGISTER_CONTENT.passwordPlaceholder}
+          isPassword
+          autoCapitalize="none"
+          autoComplete="new-password"
+          textContentType="newPassword"
+          returnKeyType="next"
+          submitBehavior="submit"
+          onSubmitEditing={() => confirmPasswordRef.current?.focus()}
+        />
 
-      <AuthTextField
-        inputRef={confirmPasswordRef}
-        icon="lock"
-        accessibilityLabel="Confirm password"
-        placeholder={REGISTER_CONTENT.confirmPasswordPlaceholder}
-        value={confirmPassword}
-        onChangeText={setConfirmPassword}
-        isPassword
-        autoCapitalize="none"
-        autoComplete="new-password"
-        textContentType="newPassword"
-        returnKeyType="done"
-      />
+        <FormTextField
+          name="confirmPassword"
+          inputRef={confirmPasswordRef}
+          icon="lock"
+          placeholder={REGISTER_CONTENT.confirmPasswordPlaceholder}
+          isPassword
+          autoCapitalize="none"
+          autoComplete="new-password"
+          textContentType="newPassword"
+          returnKeyType="done"
+        />
 
-      <AuthCheckbox
-        checked={acceptedTerms}
-        onChange={setAcceptedTerms}
-        label={REGISTER_CONTENT.termsLabel}
-        required
-      />
+        <FormCheckboxField
+          name="acceptedTerms"
+          label={REGISTER_CONTENT.termsLabel}
+          required
+        />
 
-      <AuthPrimaryButton label={REGISTER_CONTENT.submitLabel} />
+        <FormSubmitButton label={REGISTER_CONTENT.submitLabel} />
+      </Form>
     </AuthScreenLayout>
   );
 }

@@ -1,7 +1,10 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { Provider } from 'react-redux';
 
+import { appStore, fetchSession, useAppDispatch } from '@/store';
 import { theme } from '@/theme';
 
 /**
@@ -13,18 +16,31 @@ export const unstable_settings = {
   anchor: '(tabs)',
 };
 
+function SessionBootstrap() {
+  const dispatch = useAppDispatch();
+
+  useEffect(() => {
+    void dispatch(fetchSession());
+  }, [dispatch]);
+
+  return null;
+}
+
 export default function RootLayout() {
   return (
-    <SafeAreaProvider>
-      <StatusBar style="dark" />
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: theme.colors.background },
-        }}>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="(auth)" options={{ headerShown: false }} />
-      </Stack>
-    </SafeAreaProvider>
+    <Provider store={appStore}>
+      <SafeAreaProvider>
+        <SessionBootstrap />
+        <StatusBar style="dark" />
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: theme.colors.background },
+          }}>
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+        </Stack>
+      </SafeAreaProvider>
+    </Provider>
   );
 }

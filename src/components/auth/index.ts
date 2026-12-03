@@ -1,3 +1,6 @@
+export { AuthAlertBanner } from './AuthAlertBanner';
+export type { AuthAlertBannerProps, AuthAlertTone } from './AuthAlertBanner';
+
 export { AuthCheckbox } from './AuthCheckbox';
 export type { AuthCheckboxProps } from './AuthCheckbox';
 

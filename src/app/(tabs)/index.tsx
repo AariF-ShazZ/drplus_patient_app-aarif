@@ -11,6 +11,7 @@ import {
   HomeServicesSection,
   UpcomingServicesSection,
 } from '@/components/home';
+import { selectIsAuthenticated, useAppSelector } from '@/store';
 import { theme } from '@/theme';
 
 /**
@@ -19,6 +20,7 @@ import { theme } from '@/theme';
  * using the centralized `@/theme` design system.
  */
 export default function HomeScreen() {
+  const isAuthenticated = useAppSelector(selectIsAuthenticated);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const [servicesOffsetY, setServicesOffsetY] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
@@ -76,7 +78,11 @@ export default function HomeScreen() {
 
           <UpcomingServicesSection />
 
-          <HomeCTA onGetStartedPress={() => router.push('/(auth)/register')} />
+          <HomeCTA
+            onGetStartedPress={() =>
+              isAuthenticated ? router.navigate('/doctors') : router.push('/(auth)/register')
+            }
+          />
         </View>
       </ScrollView>
     </View>
