@@ -97,6 +97,24 @@ const ICON_PATHS = {
   ],
   building: ['M5 20V6l7-3 7 3v14', 'M9 20v-5h6v5', 'M9 9.5h.01', 'M15 9.5h.01', 'M9 12.5h.01', 'M15 12.5h.01'],
   'log-out': ['M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4', 'M16 17l5-5-5-5', 'M21 12H9'],
+  'chevron-left': ['M15 6l-6 6 6 6'],
+  sliders: [
+    'M4 7h9',
+    'M17 7h3',
+    'M4 17h3',
+    'M11 17h9',
+    'M15 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',
+    'M9 15a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',
+  ],
+  'sort-arrows': ['M7 4v16', 'M3.5 16.5L7 20l3.5-3.5', 'M17 20V4', 'M13.5 7.5L17 4l3.5 3.5'],
+  hospital: [
+    'M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16',
+    'M16 9h2a2 2 0 0 1 2 2v10',
+    'M3 21h18',
+    'M10 6.5v4',
+    'M8 8.5h4',
+    'M9 21v-4h2v4',
+  ],
 } as const;
 
 export type IconName = keyof typeof ICON_PATHS;

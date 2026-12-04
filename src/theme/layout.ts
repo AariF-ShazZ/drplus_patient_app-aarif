@@ -45,6 +45,15 @@ export const layout = {
 
   /** Caps content width on tablets / web so layouts stay readable. */
   maxContentWidth: 800,
+
+  /** Width breakpoints (dp). Use via `useBreakpoint()` — mobile < tablet < desktop. */
+  breakpoints: {
+    tablet: 768,
+    desktop: 1024,
+  },
+
+  /** Wider content cap for listing / dashboard screens on tablets and web. */
+  maxWideContentWidth: 1140,
 } as const;
 
 export type Layout = typeof layout;

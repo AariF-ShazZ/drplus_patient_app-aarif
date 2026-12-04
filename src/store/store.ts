@@ -4,9 +4,11 @@ import { env } from '@/services/api/env';
 
 import { sessionEnded } from './session';
 import { authReducer } from './slices/auth/auth.slice';
+import { doctorsReducer } from './slices/doctors/doctors.slice';
 
 const appReducer = combineReducers({
   auth: authReducer,
+  doctors: doctorsReducer,
 });
 
 export type RootState = ReturnType<typeof appReducer>;

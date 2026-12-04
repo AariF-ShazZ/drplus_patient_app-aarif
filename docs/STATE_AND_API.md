@@ -1,6 +1,6 @@
-# Redux Toolkit, Axios & Auth API Integration Guide
+# Redux Toolkit, Axios & API Integration Guide
 
-This document explains how API networking, token refresh, encrypted storage, and Redux Toolkit state management work in the **DrPlus Patient Mobile App** — mirroring the exact architecture of the DrPlus patient website (`doctorplus-aarif`).
+This document explains how API networking, token refresh, encrypted storage, and Redux Toolkit state management (`auth` and `doctors` slices) work in the **DrPlus Patient Mobile App** — mirroring the exact architecture of the DrPlus patient website (`doctorplus-aarif`).
 
 ---
 
@@ -23,6 +23,8 @@ On mobile devices, `localhost` points to the phone/emulator rather than your dev
 
 ## 2. Axios Architecture (`src/services/api/`)
 
+> **Golden Rule:** Never import `axios` directly inside screens, components, or slices. Always call `apiCall` inside a feature service (`src/services/auth/` or `src/services/doctors/`).
+
 | File | Responsibility |
 | --- | --- |
 | [`api.ts`](../src/services/api/api.ts) | Single Axios instance (`withCredentials: true`, `15s` timeout). Attaches `Authorization: Bearer <accessToken>` and handles `401` token refresh with a shared promise queue so concurrent 401s trigger only **one** `/v1/auth/refresh` call. |
@@ -38,12 +40,11 @@ On mobile devices, `localhost` points to the phone/emulator rather than your dev
 
 | File | Responsibility |
 | --- | --- |
-| [`store.ts`](../src/store/store.ts) | Configures Redux store (`auth` reducer; ready for `doctors` slice next). Handles `sessionEnded` global state reset on logout. |
+| [`store.ts`](../src/store/store.ts) | Combines feature reducers (`auth: authReducer`, `doctors: doctorsReducer`). Handles `sessionEnded` global state reset on logout. |
 | [`setupApi.ts`](../src/store/setupApi.ts) | Binds live `store.getState().auth.accessToken`, `refreshAccessToken()`, and `logoutUser()` to `api.ts` without circular imports. |
 | [`hooks.ts`](../src/store/hooks.ts) | Typed `useAppDispatch` and `useAppSelector` hooks. |
-| [`slices/auth/auth.slice.ts`](../src/store/slices/auth/auth.slice.ts) | Manages `status`, `accessToken`, `user` (`{ id, displayName }`), `permissions`, `profile`, and `profileStatus`. |
-| [`slices/auth/auth.thunks.ts`](../src/store/slices/auth/auth.thunks.ts) | Async thunks for every auth operation. |
-| [`slices/auth/auth.selectors.ts`](../src/store/slices/auth/auth.selectors.ts) | Typed selectors consumed across screens and headers. |
+| [`slices/auth/*`](../src/store/slices/auth/) | Patient session, tokens, permissions, and `/v1/auth/me` profile state + thunks + selectors. |
+| [`slices/doctors/*`](../src/store/slices/doctors/) | Doctor discovery list (`items`, `status`, `errorMessage`, `nextCursor`) and selected doctor profile (`selectedDoctor`, `selectedDoctorId`, `detailStatus`, `detailErrorMessage`) + thunks + selectors. |
 
 ---
 
@@ -61,3 +62,28 @@ Defined in [`src/services/auth/auth.api.ts`](../src/services/auth/auth.api.ts):
 | `/v1/auth/forgot-password` | `POST` | `forgotPasswordThunk` | Forgot Password screen (`(auth)/forgot-password.tsx`) |
 | `/v1/auth/reset-password` | `POST` | `resetPasswordThunk` | Reset Password screen (`(auth)/reset-password.tsx`) |
 | `/v1/auth/change-password` | `POST` | `changePasswordThunk` | Profile -> Change Password tab (`ChangePasswordSection.tsx`) |
+
+---
+
+## 5. Integrated Doctors Endpoints (`/v1/doctors/*`)
+
+Defined in [`src/services/doctors/doctors.api.ts`](../src/services/doctors/doctors.api.ts) (see [DOCTORS_DIRECTORY.md](./DOCTORS_DIRECTORY.md) for full details):
+
+| Endpoint | Method | Redux Thunk | Connected UI |
+| --- | --- | --- | --- |
+| `/v1/doctors` | `GET` | `fetchDoctors(params)` | Find Doctors screen (`src/app/(tabs)/doctors.tsx`) — search, location, filters, sort & pagination |
+| `/v1/doctors/:doctorId` | `GET` | `fetchDoctorById(doctorId)` | Doctor Details screen (`src/app/doctors/[id].tsx`) — full specialist profile, schedule & booking card |
+
+---
+
+## 6. How to Add a New API Feature (Step-by-Step Pattern)
+
+Whenever you integrate a new backend module (for example, `appointments`), follow the same 4-step pattern used by `doctors`:
+1. **Types (`src/types/<feature>.ts`):** Define strict TypeScript interfaces for API models and query params.
+2. **Service (`src/services/<feature>/<feature>.api.ts`):** Call `apiCall(...)` and validate fields with `expectRecord` / `expectString` from `src/services/api/parse.ts`.
+3. **Redux Slice (`src/store/slices/<feature>/`):**
+   - `<feature>.types.ts` — Slice state shape (`status`, `items`, `errorMessage`).
+   - `<feature>.thunks.ts` — `createAsyncThunk` wrapping the service function and `rejectWithValue(describeApiError(error))`.
+   - `<feature>.slice.ts` — `createSlice` handling `.pending`, `.fulfilled`, and `.rejected`.
+   - `<feature>.selectors.ts` — Simple selector functions (`select...`).
+4. **Register & Export (`src/store/store.ts` & `src/store/index.ts`):** Add the reducer to `combineReducers` and re-export thunks + selectors from `@/store`.

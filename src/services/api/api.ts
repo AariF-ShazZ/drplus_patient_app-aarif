@@ -1,4 +1,4 @@
-import axios, { type InternalAxiosRequestConfig } from 'axios';
+import axios, { isAxiosError, type InternalAxiosRequestConfig } from 'axios';
 
 import { env } from './env';
 import { normalizeError } from './errors';
@@ -7,6 +7,7 @@ import { normalizeError } from './errors';
  * Single centralized Axios instance mirroring `doctorplus-aarif/src/shared/api/api.ts`.
  * Bound to the Redux store at startup via `bindAuthStore` (no circular imports).
  */
+// eslint-disable-next-line import/no-named-as-default-member
 export const api = axios.create({
   baseURL: env.apiBaseUrl,
   timeout: env.apiTimeoutMs,
@@ -81,7 +82,7 @@ function isAuthSkipRoute(url: string | undefined): boolean {
 api.interceptors.response.use(
   (response) => response,
   async (error: unknown) => {
-    if (!axios.isAxiosError(error) || error.config === undefined) {
+    if (!isAxiosError(error) || error.config === undefined) {
       throw asError(error);
     }
 
