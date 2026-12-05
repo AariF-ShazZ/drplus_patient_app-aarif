@@ -36,6 +36,14 @@ export default function HomeScreen() {
     router.navigate('/doctors');
   }
 
+  /** Opens Find Doctors with the text typed in the Home search bar. */
+  function handleSearchSubmit(searchText: string) {
+    router.navigate({
+      pathname: '/doctors',
+      params: searchText === '' ? {} : { q: searchText },
+    });
+  }
+
   function navigateToProfile() {
     router.navigate('/profile');
   }
@@ -60,7 +68,7 @@ export default function HomeScreen() {
             <DoctorSearchBar
               value={searchQuery}
               onChangeText={setSearchQuery}
-              onSubmitSearch={navigateToFindDoctors}
+              onSubmitSearch={handleSearchSubmit}
             />
           </View>
 

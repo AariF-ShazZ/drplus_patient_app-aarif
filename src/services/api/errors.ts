@@ -1,4 +1,4 @@
-import axios from 'axios';
+import { isAxiosError, isCancel } from 'axios';
 
 import type { FieldErrors } from './types';
 
@@ -144,9 +144,9 @@ function isAbort(error: unknown): boolean {
 export function normalizeError(error: unknown): ApiError {
   if (error instanceof ApiError) return error;
 
-  if (axios.isCancel(error) || isAbort(error)) return new ApiError({ kind: 'cancelled' });
+  if (isCancel(error) || isAbort(error)) return new ApiError({ kind: 'cancelled' });
 
-  if (axios.isAxiosError(error)) {
+  if (isAxiosError(error)) {
     if (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT') {
       return new ApiError({ kind: 'timeout' });
     }

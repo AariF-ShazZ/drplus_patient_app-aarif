@@ -9,7 +9,10 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.doctorplusdev.drpluspatientapp"
+      "bundleIdentifier": "com.doctorplusdev.drpluspatientapp",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Allow Doctor Plus to access your location to find nearby doctors and show clinic routes on the map."
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -18,6 +21,10 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION"
+      ],
       "predictiveBackGestureEnabled": false,
       "package": "com.doctorplusdev.drplus_patient_appaarif"
     },
@@ -35,7 +42,20 @@
           "imageWidth": 160
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow Doctor Plus to access your location to find nearby doctors and show clinic routes on the map."
+        }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Allow Doctor Plus to access your microphone so you can search doctors by voice.",
+          "speechRecognitionPermission": "Allow Doctor Plus to convert your voice into search queries for finding doctors."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

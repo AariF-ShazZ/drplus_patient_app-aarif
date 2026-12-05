@@ -97,6 +97,50 @@ const ICON_PATHS = {
   ],
   building: ['M5 20V6l7-3 7 3v14', 'M9 20v-5h6v5', 'M9 9.5h.01', 'M15 9.5h.01', 'M9 12.5h.01', 'M15 12.5h.01'],
   'log-out': ['M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4', 'M16 17l5-5-5-5', 'M21 12H9'],
+  'chevron-left': ['M15 6l-6 6 6 6'],
+  sliders: [
+    'M4 7h9',
+    'M17 7h3',
+    'M4 17h3',
+    'M11 17h9',
+    'M15 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',
+    'M9 15a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',
+  ],
+  'sort-arrows': ['M7 4v16', 'M3.5 16.5L7 20l3.5-3.5', 'M17 20V4', 'M13.5 7.5L17 4l3.5 3.5'],
+  hospital: [
+    'M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16',
+    'M16 9h2a2 2 0 0 1 2 2v10',
+    'M3 21h18',
+    'M10 6.5v4',
+    'M8 8.5h4',
+    'M9 21v-4h2v4',
+  ],
+  ticket: [
+    'M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v1.5a2 2 0 0 0 0 3V15a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1.5a2 2 0 0 0 0-3V9z',
+    'M10 7v10',
+  ],
+  users: [
+    'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z',
+    'M2.5 19.5c0-3 2.9-5 6.5-5s6.5 2 6.5 5',
+    'M16 4.3a3.5 3.5 0 0 1 0 6.4',
+    'M21.5 19.5c0-2.5-2-4.4-4.8-4.9',
+  ],
+  locate: [
+    'M12 2v3',
+    'M12 19v3',
+    'M2 12h3',
+    'M19 12h3',
+    'M12 18a6 6 0 1 0 0-12 6 6 0 0 0 0 12z',
+  ],
+  navigation: ['M3 11l18-8-8 18-2.5-7.5L3 11z'],
+  map: ['M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2V6z', 'M9 4v14', 'M15 6v14'],
+  list: ['M8 6h13', 'M8 12h13', 'M8 18h13', 'M3.5 6h.01', 'M3.5 12h.01', 'M3.5 18h.01'],
+  mic: [
+    'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z',
+    'M19 10v1a7 7 0 0 1-14 0v-1',
+    'M12 18v3',
+    'M8.5 21h7',
+  ],
 } as const;
 
 export type IconName = keyof typeof ICON_PATHS;
@@ -157,6 +201,7 @@ export function Icon({
         <Circle cx="12" cy="9" r="2.2" stroke={color} strokeWidth={strokeWidth} />
       ) : null}
       {name === 'image' ? <Circle cx="9" cy="9" r="1.3" fill={color} /> : null}
+      {name === 'locate' ? <Circle cx="12" cy="12" r="2" fill={color} /> : null}
     </Svg>
   );
 }

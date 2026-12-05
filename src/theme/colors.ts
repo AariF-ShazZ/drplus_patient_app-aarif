@@ -30,8 +30,10 @@ export const palette = {
   line100: '#EDF2F1',
 
   // Semantic
+  green700: '#15803D',
   green600: '#16A34A',
   green50: '#EAF8EF',
+  amber700: '#B45309',
   amber500: '#F59E0B',
   amber50: '#FFF7E6',
   red600: '#DC2626',
@@ -69,8 +71,10 @@ export const colors = {
 
   // Semantic
   success: palette.green600,
+  successDark: palette.green700, // readable success text on white/light surfaces
   successLight: palette.green50,
   warning: palette.amber500,
+  warningDark: palette.amber700, // readable warning text on white/light surfaces
   warningLight: palette.amber50,
   error: palette.red600,
   errorLight: palette.red50,
