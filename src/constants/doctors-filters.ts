@@ -13,7 +13,7 @@ import type {
 /**
  * Filter / sort options, API query builder (`buildDoctorsQuery`), and secondary
  * client-side refinements (`filterDoctorsClientSide`) for the Find Doctors screen.
- * Mirrors `doctorplus-aarif/src/features/doctors/lib/filterOptions.ts`.
+ * Mirrors `doctorplus-aarif/src/features/doctors/lib/filterOptions.ts` with full cursor pagination support.
  */
 
 export const LOCATION_OPTIONS: readonly string[] = [
@@ -24,12 +24,14 @@ export const LOCATION_OPTIONS: readonly string[] = [
   'Gachibowli, Hyderabad',
 ];
 
-const LOCATION_COORDS: Readonly<Record<string, { readonly lat: number; readonly lng: number }>> = {
-  'Banjara Hills, Hyderabad': { lat: 17.4126, lng: 78.4482 },
-  'Jubilee Hills, Hyderabad': { lat: 17.4319, lng: 78.4089 },
-  'Madhapur, Hyderabad': { lat: 17.4483, lng: 78.3915 },
-  'Kondapur, Hyderabad': { lat: 17.4622, lng: 78.3568 },
-  'Gachibowli, Hyderabad': { lat: 17.4401, lng: 78.3489 },
+export const LOCATION_COORDS: Readonly<
+  Record<string, { readonly latitude: number; readonly longitude: number }>
+> = {
+  'Banjara Hills, Hyderabad': { latitude: 17.4126, longitude: 78.4482 },
+  'Jubilee Hills, Hyderabad': { latitude: 17.4319, longitude: 78.4089 },
+  'Madhapur, Hyderabad': { latitude: 17.4483, longitude: 78.3915 },
+  'Kondapur, Hyderabad': { latitude: 17.4622, longitude: 78.3568 },
+  'Gachibowli, Hyderabad': { latitude: 17.4401, longitude: 78.3489 },
 };
 
 export const CONSULTATION_MODE_OPTIONS: readonly {
@@ -88,13 +90,18 @@ export const FEE_RANGE_OPTIONS: readonly {
 export const SORT_OPTIONS: readonly { readonly value: DoctorSortOption; readonly label: string }[] =
   [
     { value: 'RELEVANCE', label: 'Relevance' },
+    { value: 'DISTANCE', label: 'Nearest to Me' },
     { value: 'RATING', label: 'Highest Rated' },
     { value: 'EXPERIENCE', label: 'Most Experienced' },
     { value: 'FEE_LOW', label: 'Lowest Consultation Fee' },
   ];
 
-export const PAGE_SIZE_OPTIONS: readonly number[] = [10, 20, 50];
-export const DEFAULT_PAGE_SIZE = 20;
+/**
+ * Frontend-selectable `limit` values supported by `GET /v1/doctors` (`min: 1, max: 50`).
+ */
+export const PAGE_SIZE_OPTIONS: readonly number[] = [5, 10, 15, 20, 50];
+export const DEFAULT_PAGE_SIZE = 5;
+export const MAX_BACKEND_PAGE_LIMIT = 50;
 
 export const EMPTY_DOCTOR_FILTERS: DoctorFilterState = {
   consultationMode: 'ALL',
@@ -118,6 +125,22 @@ export function countActiveFilters(filters: DoctorFilterState): number {
   return count;
 }
 
+/**
+ * Returns `true` when any active filter/sort requires client-side evaluation
+ * (availability status rules, minimum rating, disjoint multi-band fees, or experience sort).
+ */
+export function hasClientOnlyRefinement(
+  filters: DoctorFilterState,
+  sortBy: DoctorSortOption,
+): boolean {
+  return (
+    filters.availability.length > 0 ||
+    filters.minRating !== null ||
+    filters.feeRanges.length > 1 ||
+    sortBy === 'EXPERIENCE'
+  );
+}
+
 // --- API Query Builder (`GET /v1/doctors`) ------------------------------------------------
 
 const FEE_BOUNDS: Readonly<
@@ -131,6 +154,7 @@ const FEE_BOUNDS: Readonly<
 
 const API_SORT_MAP: Readonly<Record<DoctorSortOption, string>> = {
   RELEVANCE: 'relevance',
+  DISTANCE: 'distance',
   RATING: 'rating',
   EXPERIENCE: 'relevance',
   FEE_LOW: 'fee',
@@ -140,24 +164,37 @@ export interface BuildDoctorsQueryInput {
   readonly searchQuery: string;
   readonly specialty?: string | null | undefined;
   readonly location: string;
+  readonly userCoords?: { readonly latitude: number; readonly longitude: number } | null | undefined;
+  readonly isLiveGps?: boolean | undefined;
   readonly filters: DoctorFilterState;
   readonly sortBy: DoctorSortOption;
   readonly limit: number;
+  readonly cursor?: string | undefined;
+  readonly page?: number | undefined;
 }
 
 /**
- * Converts UI search, location, filter, and sort state into query parameters for `GET /v1/doctors`.
+ * Converts UI search, patient GPS coordinates / location, filter, sort, cursor, and limit state
+ * into query parameters for `GET /v1/doctors`.
  */
 export function buildDoctorsQuery({
   searchQuery,
   specialty,
   location,
+  userCoords,
+  isLiveGps = false,
   filters,
   sortBy,
   limit,
+  cursor,
+  page,
 }: BuildDoctorsQueryInput): FetchDoctorsParams {
   const trimmedSearch = searchQuery.trim();
-  const coords = LOCATION_COORDS[location];
+  const activeCoords = userCoords ?? LOCATION_COORDS[location];
+  const shouldSendGeo =
+    Boolean(activeCoords) &&
+    (filters.distanceKm !== null || sortBy === 'DISTANCE' || isLiveGps);
+  const effectiveRadiusKm = filters.distanceKm ?? MAX_BACKEND_PAGE_LIMIT;
 
   let feeMin: number | undefined;
   let feeMax: number | undefined;
@@ -175,13 +212,20 @@ export function buildDoctorsQuery({
     ...(specialty ? { spec: specialty.toLowerCase() } : {}),
     ...(trimmedSearch !== '' ? { q: trimmedSearch } : {}),
     mode: filters.consultationMode === 'ALL' ? 'all' : filters.consultationMode,
-    ...(filters.distanceKm !== null && coords
-      ? { lat: coords.lat, lng: coords.lng, radiusKm: filters.distanceKm }
+    ...(shouldSendGeo && activeCoords
+      ? {
+          lat: activeCoords.latitude,
+          lng: activeCoords.longitude,
+          radiusKm: effectiveRadiusKm,
+          ...(filters.distanceKm === null ? { allowGlobalFallback: true } : {}),
+        }
       : {}),
     ...(feeMin !== undefined && feeMin > 0 ? { feeMin } : {}),
     ...(feeMax !== undefined ? { feeMax } : {}),
-    sort: API_SORT_MAP[sortBy],
+    sort: shouldSendGeo ? API_SORT_MAP[sortBy] : sortBy === 'DISTANCE' ? 'relevance' : API_SORT_MAP[sortBy],
+    ...(cursor ? { cursor } : {}),
     limit,
+    ...(page !== undefined ? { page } : {}),
   };
 }
 

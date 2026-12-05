@@ -49,6 +49,7 @@ function parseStringArray(value: unknown): string[] {
 
 function parseAvailabilityColor(value: unknown): AvailabilityColor {
   if (value === 'GREEN' || value === 'AMBER' || value === 'GREY') return value;
+  if (value === 'GRAY') return 'GREY';
   return 'GREY';
 }
 
@@ -76,7 +77,7 @@ function parseDoctor(value: unknown): Doctor {
   const record = expectRecord(value);
   const availability = expectRecord(record.availability);
   const rating = expectRecord(record.rating);
-  const clinic = expectRecord(record.clinic);
+  const clinic = isRecord(record.clinic) ? record.clinic : null;
 
   return {
     id: expectString(record.id),
@@ -97,16 +98,31 @@ function parseDoctor(value: unknown): Doctor {
       avg: expectNumber(rating.avg),
       count: expectNumber(rating.count),
     },
-    clinic: {
-      clinicId: expectString(clinic.clinicId),
-      clinicName: expectString(clinic.clinicName),
-      area: expectString(clinic.area),
-      city: expectString(clinic.city),
-      distanceKm:
-        typeof clinic.distanceKm === 'number' && Number.isFinite(clinic.distanceKm)
-          ? clinic.distanceKm
-          : undefined,
-    },
+    clinic: clinic
+      ? {
+          clinicId: optionalString(clinic.clinicId),
+          clinicName: optionalString(clinic.clinicName, 'DrPlus Partner Clinic'),
+          area: optionalString(clinic.area),
+          city: optionalString(clinic.city),
+          latitude:
+            typeof clinic.latitude === 'number' && Number.isFinite(clinic.latitude)
+              ? clinic.latitude
+              : undefined,
+          longitude:
+            typeof clinic.longitude === 'number' && Number.isFinite(clinic.longitude)
+              ? clinic.longitude
+              : undefined,
+          distanceKm:
+            typeof clinic.distanceKm === 'number' && Number.isFinite(clinic.distanceKm)
+              ? clinic.distanceKm
+              : undefined,
+        }
+      : {
+          clinicId: '',
+          clinicName: 'Online Consultation',
+          area: '',
+          city: '',
+        },
     feeInr: expectNumber(record.feeInr),
     consultationModes: parseConsultationModes(record.consultationModes),
   };
@@ -138,6 +154,18 @@ function parseClinics(value: unknown): DoctorClinicDetail[] {
       fullAddress: optionalString(address.fullAddress, fallbackAddress),
       area,
       city,
+      latitude:
+        typeof location.latitude === 'number' && Number.isFinite(location.latitude)
+          ? location.latitude
+          : undefined,
+      longitude:
+        typeof location.longitude === 'number' && Number.isFinite(location.longitude)
+          ? location.longitude
+          : undefined,
+      distanceKm:
+        typeof location.distanceKm === 'number' && Number.isFinite(location.distanceKm)
+          ? location.distanceKm
+          : undefined,
       phone: typeof contact.phone === 'string' ? contact.phone : undefined,
       email: typeof contact.email === 'string' ? contact.email : undefined,
       googleMapsUrl:
@@ -278,7 +306,11 @@ export async function getDoctors(
   params?: FetchDoctorsParams,
   options?: ApiCallOptions,
 ): Promise<DoctorListResult> {
-  const query = { ...params };
+  const query: Record<string, string | number | boolean | undefined> = { ...params };
+  const allowFallback = query.allowGlobalFallback === true;
+  delete query.page;
+  delete query.allowGlobalFallback;
+
   const data = await apiCall<unknown>('GET', DOCTORS_PATH, undefined, {
     ...options,
     params: query,
@@ -286,6 +318,33 @@ export async function getDoctors(
 
   if (!isRecord(data) || !Array.isArray(data.items)) {
     return invalidResponse();
+  }
+
+  // If live GPS was outside all clinics' 50km radius (e.g. emulator or other city) and no strict
+  // distance filter was selected, gracefully fallback so all clinics still show on list & map.
+  if (
+    data.items.length === 0 &&
+    allowFallback &&
+    query.lat !== undefined &&
+    query.cursor === undefined
+  ) {
+    const fallbackQuery = { ...query };
+    delete fallbackQuery.lat;
+    delete fallbackQuery.lng;
+    delete fallbackQuery.radiusKm;
+    if (fallbackQuery.sort === 'distance') {
+      fallbackQuery.sort = 'relevance';
+    }
+    const fallbackData = await apiCall<unknown>('GET', DOCTORS_PATH, undefined, {
+      ...options,
+      params: fallbackQuery,
+    });
+    if (isRecord(fallbackData) && Array.isArray(fallbackData.items)) {
+      return {
+        items: (fallbackData.items as unknown[]).map((item) => parseDoctor(item)),
+        nextCursor: typeof fallbackData.nextCursor === 'string' ? fallbackData.nextCursor : null,
+      };
+    }
   }
 
   return {

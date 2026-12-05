@@ -53,7 +53,8 @@ Built automatically by `buildDoctorsQuery()` in [`src/constants/doctors-filters.
 - `lat`, `lng`, `radiusKm` — Sent automatically when a **Distance** filter (`5`, `10`, `20`, `50` km) is selected, using coordinates for the chosen area (`Banjara Hills`, `Jubilee Hills`, `Madhapur`, `Kondapur`, `Gachibowli`).
 - `feeMin`, `feeMax` — Computed from selected consultation fee bands.
 - `sort` — `'relevance'`, `'rating'`, or `'fee'` (`EXPERIENCE` sort is applied client-side via `filterDoctorsClientSide` just like the website).
-- `limit` — Page size (`10`, `20`, or `50`).
+- `limit` — Frontend-selectable page size (`5`, `10`, `15`, `20`, or `50`, defaulting to `5`) managed via `LimitSelectDropdown` in both `ResultsToolbar` and `DoctorPagination`.
+- `cursor` — Opaque backend pagination cursor (`nextCursor`) tracked per page (`cursorsByPage`, `knownMaxPage`, `exactTotalItems`) inside `doctors.slice.ts` so `Previous`, `Next`, and page number buttons work seamlessly across Mobile, Tablet, and Desktop.
 
 ### `GET /v1/doctors/:doctorId` (`fetchDoctorById`)
 - Triggered when navigating to `/doctors/[id]` using the doctor's opaque `doctorId` (`params: { id: doc.doctorId }`).
@@ -63,10 +64,11 @@ Built automatically by `buildDoctorsQuery()` in [`src/constants/doctors-filters.
 
 ## 4. Navigation & Redirects
 
-- **Home Search Bar (`src/app/(tabs)/index.tsx`):** Submitting a search navigates to `/doctors?q=<query>`.
+- **Home Search Bar (`src/app/(tabs)/index.tsx`):** Submitting a typed or **Voice-to-Text** (`<VoiceSearchButton />`) search navigates directly to `/doctors?q=<query>`.
+- **Find Doctors Search Input (`DiscoveryHero.tsx`):** Includes inline **Voice-to-Text** mic button (`en-IN` live transcript via `useVoiceSearch`) that populates `q` and triggers live `GET /v1/doctors` results.
 - **Doctor Card (`DoctorCard.tsx`):**
   - Tapping the doctor's photo/name or **`Profile` / `View Profile`** pushes `/doctors/[id]` (`id = doctor.doctorId`).
-  - Tapping **`Book Appointment`** pushes `/doctors/[id]?book=1`, opening the profile and scrolling smoothly to `ProfileBookingCard`.
+  - Tapping **`Book Appointment`** opens `<BookAppointmentModal />` directly with 2 consultation options (**In-Clinic Queue Token** & **Video Consultation**). See [BOOKING_FLOW.md](./BOOKING_FLOW.md).
 - **Breadcrumb & `‹ Back to doctors`:** Uses `router.back()` when history exists, or falls back to `router.navigate('/doctors')` on direct deep links.
 
 ---

@@ -3,6 +3,7 @@ import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-na
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { Icon } from '@/components/ui/Icon';
+import { VoiceSearchButton } from '@/components/ui/VoiceSearchButton';
 import { theme } from '@/theme';
 
 export interface DiscoveryHeroProps {
@@ -101,6 +102,14 @@ export function DiscoveryHero({
                 <Icon name="close" size={14} color={theme.colors.textSecondary} />
               </Pressable>
             ) : null}
+            <VoiceSearchButton
+              size="sm"
+              onPartialTranscript={onQueryChange}
+              onFinalTranscript={(spoken) => {
+                onQueryChange(spoken);
+                Keyboard.dismiss();
+              }}
+            />
           </View>
 
           {wide ? (

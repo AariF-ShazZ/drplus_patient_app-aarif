@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/ui/Icon';
+import { VoiceSearchButton } from '@/components/ui/VoiceSearchButton';
 import { HOME_SEARCH_CONTENT } from '@/constants/home-content';
 import { theme } from '@/theme';
 
@@ -40,6 +41,15 @@ export function DoctorSearchBar({ value, onChangeText, onSubmitSearch }: DoctorS
         onBlur={() => setIsFocused(false)}
         autoCorrect={false}
         style={styles.input}
+      />
+
+      <VoiceSearchButton
+        size="sm"
+        onPartialTranscript={onChangeText}
+        onFinalTranscript={(spoken) => {
+          onChangeText(spoken);
+          onSubmitSearch?.(spoken);
+        }}
       />
 
       <Pressable

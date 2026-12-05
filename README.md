@@ -86,4 +86,6 @@ New to the project? Read these guides in order:
 6. **[Patient Profile & My Account Guide](./docs/PROFILE_ACCOUNT.md)** — Breakdown of Profile, Settings, and Change Password sections, responsive breakpoints, and `/me` integration points.
 7. **[Redux Toolkit, Axios & Auth API Guide](./docs/STATE_AND_API.md)** — Complete reference for `.env`, Axios 401 token refresh, `expo-secure-store`, Redux slices/thunks, and all 8 `/v1/auth/*` endpoints.
 8. **[Android APK Build & Team Sharing Guide](./docs/ANDROID_APK_GUIDE.md)** — Step-by-step guide to building and sharing downloadable `.apk` builds via EAS Cloud.
-9. **[Doctors Directory & Doctor Details Guide](./docs/DOCTORS_DIRECTORY.md)** — Responsive Find Doctors search/filters/cards and dynamic `/doctors/[id]` specialist profile architecture.
+9. **[Doctors Directory & Doctor Details Guide](./docs/DOCTORS_DIRECTORY.md)** — Responsive Find Doctors search/filters/cards, cursor pagination, and dynamic `/doctors/[id]` specialist profile architecture.
+10. **[Consultation Booking Modal Guide](./docs/BOOKING_FLOW.md)** — Responsive Book Appointment modal UI for In-Clinic Queue Token booking and 1-on-1 Video Consultation slots.
+11. **[Google Maps, Live GPS & Clinic Route Guide](./docs/GOOGLE_MAPS_GUIDE.md)** — Patient GPS permission (`expo-location`), backend `$geoNear` coordinate sync, and Ola/Uber-style dual-marker + polyline maps (`react-native-maps`).

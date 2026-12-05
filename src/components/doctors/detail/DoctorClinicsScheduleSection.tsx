@@ -1,8 +1,18 @@
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { ClinicRouteMap } from '@/components/maps';
 import { Icon } from '@/components/ui/Icon';
+import { LOCATION_COORDS } from '@/constants/doctors-filters';
+import {
+  detectCurrentLocation,
+  selectLocationLabel,
+  selectLocationSource,
+  selectPatientCoords,
+  useAppDispatch,
+  useAppSelector,
+} from '@/store';
 import { theme } from '@/theme';
-import type { DoctorProfileDetail } from '@/types/doctors';
+import type { DoctorClinicDetail, DoctorProfileDetail } from '@/types/doctors';
 
 export interface DoctorClinicsScheduleSectionProps {
   doctor: DoctorProfileDetail;
@@ -13,70 +23,108 @@ function formatDayName(day: string): string {
   return day.charAt(0).toUpperCase() + day.slice(1).toLowerCase();
 }
 
+function resolveClinicCoords(clinic: DoctorClinicDetail) {
+  if (clinic.latitude !== undefined && clinic.longitude !== undefined) {
+    return { latitude: clinic.latitude, longitude: clinic.longitude };
+  }
+  const key = `${clinic.area}, ${clinic.city}`;
+  return LOCATION_COORDS[key] ?? null;
+}
+
 /**
- * Clinics & Weekly Schedule card: Clinic addresses, contact info, directions action,
- * clinic facilities, and Monday–Sunday OPD timings.
+ * Clinics & Weekly Schedule card: Clinic addresses, contact info, Ola/Uber-style
+ * Patient -> Clinic route map, clinic facilities, and Monday–Sunday OPD timings.
  */
 export function DoctorClinicsScheduleSection({ doctor }: DoctorClinicsScheduleSectionProps) {
+  const dispatch = useAppDispatch();
+  const patientCoords = useAppSelector(selectPatientCoords);
+  const patientLabel = useAppSelector(selectLocationLabel);
+  const locationSource = useAppSelector(selectLocationSource);
+  const isLiveGps = locationSource === 'gps';
+
   return (
     <View style={styles.card}>
       <Text style={styles.heading}>Clinics & Schedule</Text>
 
       {doctor.clinics.length > 0 ? (
         <View style={styles.clinicsStack}>
-          {doctor.clinics.map((clinic) => (
-            <View key={clinic.clinicId} style={styles.clinicCard}>
-              <View style={styles.clinicTopRow}>
-                <View style={styles.clinicInfoRow}>
-                  <View style={styles.hospitalIconBox}>
-                    <Icon name="hospital" size={20} color={theme.colors.primary} />
+          {doctor.clinics.map((clinic) => {
+            const clinicCoords = resolveClinicCoords(clinic);
+
+            return (
+              <View key={clinic.clinicId} style={styles.clinicCard}>
+                <View style={styles.clinicTopRow}>
+                  <View style={styles.clinicInfoRow}>
+                    <View style={styles.hospitalIconBox}>
+                      <Icon name="hospital" size={20} color={theme.colors.primary} />
+                    </View>
+
+                    <View style={styles.clinicMeta}>
+                      <Text style={styles.clinicName}>{clinic.clinicName}</Text>
+                      <Text style={styles.clinicAddress}>{clinic.fullAddress}</Text>
+
+                      {clinic.phone || clinic.email ? (
+                        <View style={styles.contactRow}>
+                          {clinic.phone ? (
+                            <Text style={styles.contactText}>Phone: {clinic.phone}</Text>
+                          ) : null}
+                          {clinic.email ? (
+                            <Text style={styles.contactText}>Email: {clinic.email}</Text>
+                          ) : null}
+                        </View>
+                      ) : null}
+                    </View>
                   </View>
 
-                  <View style={styles.clinicMeta}>
-                    <Text style={styles.clinicName}>{clinic.clinicName}</Text>
-                    <Text style={styles.clinicAddress}>{clinic.fullAddress}</Text>
-
-                    {clinic.phone || clinic.email ? (
-                      <View style={styles.contactRow}>
-                        {clinic.phone ? (
-                          <Text style={styles.contactText}>Phone: {clinic.phone}</Text>
-                        ) : null}
-                        {clinic.email ? (
-                          <Text style={styles.contactText}>Email: {clinic.email}</Text>
-                        ) : null}
-                      </View>
-                    ) : null}
-                  </View>
+                  {clinic.googleMapsUrl ? (
+                    <Pressable
+                      onPress={() => {
+                        if (clinic.googleMapsUrl) {
+                          void Linking.openURL(clinic.googleMapsUrl);
+                        }
+                      }}
+                      accessibilityRole="link"
+                      accessibilityLabel={`Get directions to ${clinic.clinicName}`}
+                      style={({ pressed }) => [styles.directionsPill, pressed && styles.pressed]}>
+                      <Icon name="map-pin" size={14} color={theme.colors.primary} />
+                      <Text style={styles.directionsText}>Open Map</Text>
+                    </Pressable>
+                  ) : null}
                 </View>
 
-                {clinic.googleMapsUrl ? (
-                  <Pressable
-                    onPress={() => {
-                      if (clinic.googleMapsUrl) {
-                        void Linking.openURL(clinic.googleMapsUrl);
-                      }
+                {clinicCoords ? (
+                  <ClinicRouteMap
+                    patientCoords={patientCoords}
+                    patientLabel={patientLabel}
+                    isLiveGps={isLiveGps}
+                    clinicCoords={clinicCoords}
+                    clinicName={clinic.clinicName}
+                    clinicAddress={clinic.fullAddress}
+                    height={235}
+                    onRequestLiveGps={() => {
+                      void dispatch(detectCurrentLocation());
                     }}
-                    accessibilityRole="link"
-                    accessibilityLabel={`Get directions to ${clinic.clinicName}`}
-                    style={({ pressed }) => [styles.directionsPill, pressed && styles.pressed]}>
-                    <Icon name="map-pin" size={14} color={theme.colors.primary} />
-                    <Text style={styles.directionsText}>Get Directions</Text>
-                  </Pressable>
+                  />
+                ) : null}
+
+                {clinic.facilities.length > 0 ? (
+                  <View style={styles.facilitiesWrap}>
+                    {clinic.facilities.map((facility) => (
+                      <View key={facility} style={styles.facilityTag}>
+                        <Icon
+                          name="check"
+                          size={12}
+                          color={theme.colors.primary}
+                          strokeWidth={2.5}
+                        />
+                        <Text style={styles.facilityText}>{facility}</Text>
+                      </View>
+                    ))}
+                  </View>
                 ) : null}
               </View>
-
-              {clinic.facilities.length > 0 ? (
-                <View style={styles.facilitiesWrap}>
-                  {clinic.facilities.map((facility) => (
-                    <View key={facility} style={styles.facilityTag}>
-                      <Icon name="check" size={12} color={theme.colors.primary} strokeWidth={2.5} />
-                      <Text style={styles.facilityText}>{facility}</Text>
-                    </View>
-                  ))}
-                </View>
-              ) : null}
-            </View>
-          ))}
+            );
+          })}
         </View>
       ) : null}
 

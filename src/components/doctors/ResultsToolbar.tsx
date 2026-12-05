@@ -8,14 +8,24 @@ import { theme } from '@/theme';
 import type { DoctorSortOption } from '@/types/doctors';
 
 import { ChoiceModal } from './ChoiceModal';
+import { LimitSelectDropdown } from './LimitSelectDropdown';
+
+export type DoctorsViewMode = 'list' | 'map';
 
 export interface ResultsToolbarProps {
   breakpoint: Breakpoint;
+  /** Exact total count when known, or current cumulative count. */
   totalItems: number;
+  /** `true` when cursor pagination indicates additional pages exist beyond `totalItems`. */
+  hasMoreItems?: boolean;
   activeFilterCount: number;
   activeChips: readonly ActiveFilterChip[];
   sortBy: DoctorSortOption;
   onSortChange: (sort: DoctorSortOption) => void;
+  pageSize: number;
+  onPageSizeChange: (size: number) => void;
+  viewMode: DoctorsViewMode;
+  onViewModeChange: (mode: DoctorsViewMode) => void;
   onClearAll: () => void;
   /** Phone: opens the filter bottom sheet. */
   onOpenFilterSheet: () => void;
@@ -25,18 +35,20 @@ export interface ResultsToolbarProps {
 }
 
 /**
- * Results header.
- * - phone:   [Filters] [Sort] chips row, then "Doctors Available" heading
- * - tablet:  heading + [Filters ▾] [Sort by] buttons, chips below
- * - desktop: heading + [Sort by] button, chips below
+ * Results header with Filter, Sort, Limit (`per page`), and `List ⇄ Map` toggle controls.
  */
 export function ResultsToolbar({
   breakpoint,
   totalItems,
+  hasMoreItems = false,
   activeFilterCount,
   activeChips,
   sortBy,
   onSortChange,
+  pageSize,
+  onPageSizeChange,
+  viewMode,
+  onViewModeChange,
   onClearAll,
   onOpenFilterSheet,
   tabletPanelOpen,
@@ -47,6 +59,44 @@ export function ResultsToolbar({
   const isTablet = breakpoint === 'tablet';
   const sortLabel = SORT_OPTIONS.find((item) => item.value === sortBy)?.label ?? 'Relevance';
   const filtersActive = activeFilterCount > 0;
+
+  const countSummary = hasMoreItems
+    ? `${String(totalItems)}+ specialists found`
+    : `${String(totalItems)} ${totalItems === 1 ? 'specialist' : 'specialists'} found`;
+
+  const viewModeSwitch = (
+    <View style={styles.segmentWrap} accessibilityRole="tablist">
+      <Pressable
+        onPress={() => onViewModeChange('list')}
+        accessibilityRole="tab"
+        accessibilityState={{ selected: viewMode === 'list' }}
+        style={[styles.segmentBtn, viewMode === 'list' && styles.segmentBtnActive]}>
+        <Icon
+          name="list"
+          size={15}
+          color={viewMode === 'list' ? theme.colors.textInverse : theme.colors.textSecondary}
+        />
+        <Text style={[styles.segmentText, viewMode === 'list' && styles.segmentTextActive]}>
+          List
+        </Text>
+      </Pressable>
+
+      <Pressable
+        onPress={() => onViewModeChange('map')}
+        accessibilityRole="tab"
+        accessibilityState={{ selected: viewMode === 'map' }}
+        style={[styles.segmentBtn, viewMode === 'map' && styles.segmentBtnActive]}>
+        <Icon
+          name="map"
+          size={15}
+          color={viewMode === 'map' ? theme.colors.textInverse : theme.colors.textSecondary}
+        />
+        <Text style={[styles.segmentText, viewMode === 'map' && styles.segmentTextActive]}>
+          Map
+        </Text>
+      </Pressable>
+    </View>
+  );
 
   const chipsRow =
     activeChips.length > 0 ? (
@@ -106,6 +156,15 @@ export function ResultsToolbar({
               <Text style={styles.toolPillText}>{sortLabel}</Text>
               <Icon name="chevron-down" size={14} color={theme.colors.textMuted} />
             </Pressable>
+
+            {viewMode === 'list' ? (
+              <LimitSelectDropdown
+                value={pageSize}
+                onChange={onPageSizeChange}
+                prefix="Limit:"
+                pill
+              />
+            ) : null}
           </View>
 
           {chipsRow}
@@ -115,13 +174,15 @@ export function ResultsToolbar({
       <View style={styles.headingRow}>
         <View style={styles.headingText}>
           <Text style={[styles.heading, !isMobile && styles.headingWide]}>Doctors Available</Text>
-          <Text style={styles.count}>
-            {totalItems} {totalItems === 1 ? 'specialist' : 'specialists'} found
-          </Text>
+          <Text style={styles.count}>{countSummary}</Text>
         </View>
 
-        {!isMobile ? (
+        {isMobile ? (
+          viewModeSwitch
+        ) : (
           <View style={styles.headingActions}>
+            {viewModeSwitch}
+
             {isTablet ? (
               <Pressable
                 onPress={onToggleTabletPanel}
@@ -169,8 +230,16 @@ export function ResultsToolbar({
               <Text style={styles.sortByValue}>{sortLabel}</Text>
               <Icon name="chevron-down" size={14} color={theme.colors.textMuted} />
             </Pressable>
+
+            {viewMode === 'list' ? (
+              <LimitSelectDropdown
+                value={pageSize}
+                onChange={onPageSizeChange}
+                prefix="Per page:"
+              />
+            ) : null}
           </View>
-        ) : null}
+        )}
       </View>
 
       {!isMobile ? chipsRow : null}
@@ -239,6 +308,34 @@ const styles = StyleSheet.create({
     fontWeight: theme.typography.fontWeight.bold,
     color: theme.colors.textInverse,
   },
+  segmentWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 3,
+    borderRadius: theme.radius.md,
+    borderWidth: theme.layout.borderWidth,
+    borderColor: theme.colors.border,
+    backgroundColor: theme.colors.surface,
+  },
+  segmentBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    minHeight: 34,
+    paddingHorizontal: theme.spacing.md,
+    borderRadius: theme.radius.sm,
+  },
+  segmentBtnActive: {
+    backgroundColor: theme.colors.primary,
+  },
+  segmentText: {
+    ...theme.typography.variants.caption,
+    fontWeight: theme.typography.fontWeight.semibold,
+    color: theme.colors.textSecondary,
+  },
+  segmentTextActive: {
+    color: theme.colors.textInverse,
+  },
   chipsRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -290,6 +387,7 @@ const styles = StyleSheet.create({
   },
   headingActions: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: theme.spacing.sm,
   },

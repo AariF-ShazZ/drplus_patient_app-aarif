@@ -1,24 +1,29 @@
-import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/ui/Icon';
-import { PAGE_SIZE_OPTIONS } from '@/constants/doctors-filters';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
 import { theme } from '@/theme';
 
-import { ChoiceModal } from './ChoiceModal';
+import { LimitSelectDropdown } from './LimitSelectDropdown';
 
 export interface DoctorPaginationProps {
-  page: number;
-  totalPages: number;
-  totalItems: number;
-  pageSize: number;
-  onPageChange: (page: number) => void;
-  onPageSizeChange: (size: number) => void;
+  readonly page: number;
+  readonly totalPages: number;
+  readonly startItem: number;
+  readonly endItem: number;
+  /** Exact total count once known (`null` when cursor pagination still has unseen pages ahead). */
+  readonly totalItems: number | null;
+  readonly canPrev: boolean;
+  readonly canNext: boolean;
+  readonly pageSize: number;
+  readonly onPageChange: (page: number) => void;
+  readonly onPageSizeChange: (size: number) => void;
 }
 
 function buildPageNumbers(current: number, total: number): readonly (number | 'ellipsis')[] {
-  if (total <= 5) return Array.from({ length: total }, (_, index) => index + 1);
+  if (total <= 5) {
+    return Array.from({ length: total }, (_, index) => index + 1);
+  }
 
   const pages: (number | 'ellipsis')[] = [1];
   if (current > 3) pages.push('ellipsis');
@@ -31,94 +36,131 @@ function buildPageNumbers(current: number, total: number): readonly (number | 'e
 }
 
 /**
- * Pagination.
- * - phone: Prev · "Page 1 of N" · Next
- * - tablet / desktop: "Showing 1–20 of 20 doctors", page numbers, results-per-page picker
+ * Responsive Doctor Directory Pagination with:
+ * - Clearly distinguished Active vs Disabled `Previous` and `Next` buttons
+ * - Clickable page number pills (`1`, `2`, `3`...) on Mobile, Tablet, and Desktop
+ * - Anchored `Results per page` (`limit`) select dropdown on all screen sizes
  */
 export function DoctorPagination({
   page,
   totalPages,
+  startItem,
+  endItem,
   totalItems,
+  canPrev,
+  canNext,
   pageSize,
   onPageChange,
   onPageSizeChange,
 }: DoctorPaginationProps) {
   const { isMobile } = useBreakpoint();
-  const [sizeOpen, setSizeOpen] = useState(false);
+  const pageNumbers = buildPageNumbers(page, totalPages);
 
-  const startItem = totalItems === 0 ? 0 : (page - 1) * pageSize + 1;
-  const endItem = Math.min(totalItems, page * pageSize);
-  const canPrev = page > 1;
-  const canNext = page < totalPages;
+  const showingLabel = (
+    <Text style={styles.showing}>
+      Showing{' '}
+      <Text style={styles.showingStrong}>
+        {startItem}–{endItem}
+      </Text>
+      {totalItems !== null ? (
+        <>
+          {' '}
+          of <Text style={styles.showingStrong}>{totalItems}</Text>
+        </>
+      ) : canNext ? (
+        <>
+          {' '}
+          of <Text style={styles.showingStrong}>{endItem}+</Text>
+        </>
+      ) : null}{' '}
+      doctors
+    </Text>
+  );
+
+  const pageNumberButtons = pageNumbers.map((entry, index) =>
+    entry === 'ellipsis' ? (
+      <Text key={`ellipsis-${String(index)}`} style={styles.ellipsis}>
+        …
+      </Text>
+    ) : (
+      <Pressable
+        key={entry}
+        onPress={() => onPageChange(entry)}
+        accessibilityRole="button"
+        accessibilityLabel={`Page ${String(entry)}`}
+        accessibilityState={{ selected: entry === page }}
+        style={({ pressed }) => [
+          styles.pageButton,
+          isMobile && styles.pageButtonCompact,
+          entry === page && styles.pageButtonActive,
+          pressed && entry !== page && styles.pageButtonPressed,
+        ]}>
+        <Text style={[styles.pageButtonText, entry === page && styles.pageButtonTextActive]}>
+          {entry}
+        </Text>
+      </Pressable>
+    ),
+  );
 
   if (isMobile) {
     return (
-      <View style={styles.mobileRow}>
-        <NavButton label="Prev" icon="left" disabled={!canPrev} onPress={() => onPageChange(page - 1)} />
-        <Text style={styles.pageSummary}>
-          Page <Text style={styles.pageSummaryStrong}>{page}</Text> of {totalPages}
-        </Text>
-        <NavButton label="Next" icon="right" disabled={!canNext} onPress={() => onPageChange(page + 1)} />
+      <View style={styles.mobileContainer}>
+        <View style={styles.mobileNavRow}>
+          <NavButton
+            label="Prev"
+            icon="left"
+            disabled={!canPrev}
+            onPress={() => onPageChange(page - 1)}
+          />
+
+          <View style={styles.mobilePageNumbers}>{pageNumberButtons}</View>
+
+          <NavButton
+            label="Next"
+            icon="right"
+            disabled={!canNext}
+            onPress={() => onPageChange(page + 1)}
+          />
+        </View>
+
+        <View style={styles.mobileMetaRow}>
+          {showingLabel}
+
+          <View style={styles.sizeGroup}>
+            <Text style={styles.sizeLabel}>Per page</Text>
+            <LimitSelectDropdown value={pageSize} onChange={onPageSizeChange} />
+          </View>
+        </View>
       </View>
     );
   }
 
   return (
     <View style={styles.wideRow}>
-      <Text style={styles.showing}>
-        Showing{' '}
-        <Text style={styles.showingStrong}>
-          {startItem}–{endItem}
-        </Text>{' '}
-        of <Text style={styles.showingStrong}>{totalItems}</Text> doctors
-      </Text>
+      {showingLabel}
 
       <View style={styles.pageNumbers}>
-        <NavButton label="Previous" icon="left" disabled={!canPrev} onPress={() => onPageChange(page - 1)} />
+        <NavButton
+          label="Previous"
+          icon="left"
+          disabled={!canPrev}
+          onPress={() => onPageChange(page - 1)}
+        />
 
-        {buildPageNumbers(page, totalPages).map((entry, index) =>
-          entry === 'ellipsis' ? (
-            <Text key={`ellipsis-${String(index)}`} style={styles.ellipsis}>
-              …
-            </Text>
-          ) : (
-            <Pressable
-              key={entry}
-              onPress={() => onPageChange(entry)}
-              accessibilityRole="button"
-              accessibilityLabel={`Page ${String(entry)}`}
-              accessibilityState={{ selected: entry === page }}
-              style={[styles.pageButton, entry === page && styles.pageButtonActive]}>
-              <Text style={[styles.pageButtonText, entry === page && styles.pageButtonTextActive]}>
-                {entry}
-              </Text>
-            </Pressable>
-          ),
-        )}
+        {pageNumberButtons}
 
-        <NavButton label="Next" icon="right" disabled={!canNext} onPress={() => onPageChange(page + 1)} />
+        <NavButton
+          label="Next"
+          icon="right"
+          disabled={!canNext}
+          onPress={() => onPageChange(page + 1)}
+        />
       </View>
 
       <View style={styles.sizeGroup}>
         <Text style={styles.sizeLabel}>Results per page</Text>
-        <Pressable
-          onPress={() => setSizeOpen(true)}
-          accessibilityRole="button"
-          accessibilityLabel={`Results per page: ${String(pageSize)}`}
-          style={styles.sizeTrigger}>
-          <Text style={styles.sizeValue}>{pageSize}</Text>
-          <Icon name="chevron-down" size={14} color={theme.colors.textMuted} />
-        </Pressable>
+        <LimitSelectDropdown value={pageSize} onChange={onPageSizeChange} />
       </View>
-
-      <ChoiceModal
-        visible={sizeOpen}
-        title="Results per page"
-        options={PAGE_SIZE_OPTIONS.map((size) => ({ value: String(size), label: String(size) }))}
-        selectedValue={String(pageSize)}
-        onSelect={(value) => onPageSizeChange(Number(value))}
-        onClose={() => setSizeOpen(false)}
-      />
     </View>
   );
 }
@@ -134,7 +176,7 @@ function NavButton({
   disabled: boolean;
   onPress: () => void;
 }) {
-  const color = disabled ? theme.colors.textMuted : theme.colors.textPrimary;
+  const iconAndTextColor = disabled ? theme.colors.textMuted : theme.colors.primary;
 
   return (
     <Pressable
@@ -143,31 +185,45 @@ function NavButton({
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled }}
-      style={({ pressed }) => [styles.navButton, pressed && !disabled && styles.pressed]}>
-      {icon === 'left' ? <Icon name="chevron-left" size={16} color={color} /> : null}
-      <Text style={[styles.navButtonText, { color }]}>{label}</Text>
-      {icon === 'right' ? <Icon name="chevron-right" size={16} color={color} /> : null}
+      style={({ pressed }) => [
+        styles.navButton,
+        disabled ? styles.navButtonDisabled : styles.navButtonEnabled,
+        pressed && !disabled && styles.navButtonPressed,
+      ]}>
+      {icon === 'left' ? <Icon name="chevron-left" size={16} color={iconAndTextColor} /> : null}
+      <Text style={[styles.navButtonText, { color: iconAndTextColor }]}>{label}</Text>
+      {icon === 'right' ? <Icon name="chevron-right" size={16} color={iconAndTextColor} /> : null}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  mobileRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: theme.spacing.sm,
+  mobileContainer: {
+    gap: theme.spacing.md,
     paddingTop: theme.spacing.lg,
     borderTopWidth: theme.layout.borderWidth,
     borderTopColor: theme.colors.border,
   },
-  pageSummary: {
-    ...theme.typography.variants.bodySecondary,
-    color: theme.colors.textSecondary,
+  mobileNavRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: theme.spacing.xs,
   },
-  pageSummaryStrong: {
-    fontWeight: theme.typography.fontWeight.bold,
-    color: theme.colors.textPrimary,
+  mobilePageNumbers: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexWrap: 'wrap',
+    gap: 6,
+    flexShrink: 1,
+  },
+  mobileMetaRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: theme.spacing.sm,
   },
   wideRow: {
     flexDirection: 'row',
@@ -200,8 +256,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.spacing.md,
     borderRadius: theme.radius.md,
     borderWidth: theme.layout.borderWidth,
-    borderColor: theme.colors.border,
+  },
+  navButtonEnabled: {
+    borderColor: theme.colors.primary,
     backgroundColor: theme.colors.surface,
+  },
+  navButtonDisabled: {
+    borderColor: theme.colors.border,
+    backgroundColor: theme.colors.surfaceSecondary,
+    opacity: 0.6,
+  },
+  navButtonPressed: {
+    backgroundColor: theme.colors.primaryLight,
   },
   navButtonText: {
     ...theme.typography.variants.label,
@@ -218,9 +284,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  pageButtonCompact: {
+    minWidth: 36,
+    height: 38,
+    paddingHorizontal: theme.spacing.xs,
+  },
   pageButtonActive: {
     borderColor: theme.colors.primary,
     backgroundColor: theme.colors.primary,
+  },
+  pageButtonPressed: {
+    backgroundColor: theme.colors.primarySoft,
+    borderColor: theme.colors.primary,
   },
   pageButtonText: {
     ...theme.typography.variants.label,
@@ -233,6 +308,7 @@ const styles = StyleSheet.create({
   ellipsis: {
     ...theme.typography.variants.label,
     color: theme.colors.textMuted,
+    paddingHorizontal: 2,
   },
   sizeGroup: {
     flexDirection: 'row',
@@ -242,24 +318,5 @@ const styles = StyleSheet.create({
   sizeLabel: {
     ...theme.typography.variants.caption,
     color: theme.colors.textSecondary,
-  },
-  sizeTrigger: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.spacing.sm,
-    minHeight: 40,
-    paddingHorizontal: theme.spacing.md,
-    borderRadius: theme.radius.md,
-    borderWidth: theme.layout.borderWidth,
-    borderColor: theme.colors.border,
-    backgroundColor: theme.colors.surface,
-  },
-  sizeValue: {
-    ...theme.typography.variants.label,
-    fontWeight: theme.typography.fontWeight.semibold,
-    color: theme.colors.textPrimary,
-  },
-  pressed: {
-    opacity: 0.8,
   },
 });

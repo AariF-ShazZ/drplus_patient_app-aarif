@@ -6,15 +6,26 @@ import { Icon } from '@/components/ui/Icon';
 import { theme } from '@/theme';
 import type { ConsultationMode, DoctorProfileDetail } from '@/types/doctors';
 
+import type { BookingDayId } from '../booking/booking.types';
+
 export interface ProfileBookingCardProps {
   doctor: DoctorProfileDetail;
+  onOpenBookingModal?: (preset: {
+    readonly mode: ConsultationMode;
+    readonly clinicId: string;
+    readonly day: BookingDayId;
+  }) => void;
 }
 
-const DAY_OPTIONS = [
+const DAY_OPTIONS: readonly {
+  readonly id: BookingDayId;
+  readonly label: string;
+  readonly sublabel: string;
+}[] = [
   { id: 'today', label: 'Today', sublabel: 'Available' },
   { id: 'tomorrow', label: 'Tomorrow', sublabel: 'Available' },
-  { id: 'day3', label: 'Next Working Day', sublabel: 'Slots open' },
-] as const;
+  { id: 'next_day', label: 'Day After', sublabel: 'Slots open' },
+];
 
 /**
  * Interactive consultation booking panel adapted directly from `ProfileBookingCard.tsx`:
@@ -24,7 +35,7 @@ const DAY_OPTIONS = [
  * - Preferred Day selector (Today, Tomorrow, Next Working Day)
  * - Primary Book CTA + confirmation banner
  */
-export function ProfileBookingCard({ doctor }: ProfileBookingCardProps) {
+export function ProfileBookingCard({ doctor, onOpenBookingModal }: ProfileBookingCardProps) {
   const options = doctor.consultationOptions;
   const firstEnabled = options.find((opt) => opt.isAvailable && opt.bookingEnabled) ?? options[0];
   const defaultMode: ConsultationMode = firstEnabled?.type ?? 'IN_CLINIC';
@@ -33,7 +44,7 @@ export function ProfileBookingCard({ doctor }: ProfileBookingCardProps) {
   const [selectedClinicId, setSelectedClinicId] = useState<string>(
     doctor.clinics[0]?.clinicId ?? '',
   );
-  const [selectedDay, setSelectedDay] = useState<string>('today');
+  const [selectedDay, setSelectedDay] = useState<BookingDayId>('today');
   const [bookingMessage, setBookingMessage] = useState<string | null>(null);
 
   const activeOption = options.find((opt) => opt.type === selectedMode) ??
@@ -57,6 +68,14 @@ export function ProfileBookingCard({ doctor }: ProfileBookingCardProps) {
     activeOption.bookingEnabled;
 
   function handleConfirmBooking() {
+    if (onOpenBookingModal) {
+      onOpenBookingModal({
+        mode: selectedMode,
+        clinicId: activeClinic?.clinicId ?? '',
+        day: selectedDay,
+      });
+      return;
+    }
     const place =
       selectedMode === 'IN_CLINIC' && activeClinic ? ` at ${activeClinic.clinicName}` : '';
     setBookingMessage(
@@ -224,11 +243,7 @@ export function ProfileBookingCard({ doctor }: ProfileBookingCardProps) {
               pressed && canBook && styles.bookButtonPressed,
             ]}>
             <Text style={styles.bookButtonText}>
-              {canBook
-                ? selectedMode === 'IN_CLINIC'
-                  ? 'Book Clinic Visit'
-                  : 'Book Video Consult'
-                : 'Currently Not Accepting'}
+              {canBook ? 'Book Appointment' : 'Currently Not Accepting'}
             </Text>
           </Pressable>
 

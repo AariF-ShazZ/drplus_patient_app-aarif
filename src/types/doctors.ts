@@ -31,6 +31,8 @@ export interface DoctorClinic {
   readonly clinicName: string;
   readonly area: string;
   readonly city: string;
+  readonly latitude?: number | undefined;
+  readonly longitude?: number | undefined;
   readonly distanceKm?: number | undefined;
 }
 
@@ -65,6 +67,9 @@ export interface DoctorClinicDetail {
   readonly fullAddress: string;
   readonly area: string;
   readonly city: string;
+  readonly latitude?: number | undefined;
+  readonly longitude?: number | undefined;
+  readonly distanceKm?: number | undefined;
   readonly phone?: string | undefined;
   readonly email?: string | undefined;
   readonly googleMapsUrl?: string | undefined;
@@ -160,7 +165,12 @@ export interface FetchDoctorsParams {
   readonly feeMin?: number | undefined;
   readonly feeMax?: number | undefined;
   readonly sort?: string | undefined;
+  readonly cursor?: string | undefined;
   readonly limit?: number | undefined;
+  /** 1-based page index used by Redux slice to map `nextCursor -> page + 1` (not sent in HTTP query). */
+  readonly page?: number | undefined;
+  /** UI-only flag: when GPS is outside the 50km clinic radius (e.g. emulator), fallback to all clinics if 0 nearby. */
+  readonly allowGlobalFallback?: boolean | undefined;
 }
 
 export type ConsultationModeFilter = 'ALL' | ConsultationMode;
@@ -177,7 +187,7 @@ export type RatingFilterOption = 4.5 | 4.0 | 3.5;
 
 export type FeeRangeFilterOption = 'UNDER_300' | '300_500' | '500_1000' | 'ABOVE_1000';
 
-export type DoctorSortOption = 'RELEVANCE' | 'RATING' | 'EXPERIENCE' | 'FEE_LOW';
+export type DoctorSortOption = 'RELEVANCE' | 'DISTANCE' | 'RATING' | 'EXPERIENCE' | 'FEE_LOW';
 
 export interface DoctorFilterState {
   readonly consultationMode: ConsultationModeFilter;

@@ -4,7 +4,8 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
-  ChoiceModal,
+  BookAppointmentModal,
+  type BookingDayId,
   DoctorAboutSection,
   DoctorClinicsScheduleSection,
   DoctorCredentialsSection,
@@ -14,24 +15,32 @@ import {
   type DoctorProfileTabId,
   DoctorSectionTabs,
   DoctorsHeader,
+  LocationPickerModal,
   ProfileBookingCard,
   ProfileReviewsSection,
+  toBookingDoctorTarget,
 } from '@/components/doctors';
 import { Icon } from '@/components/ui/Icon';
-import { LOCATION_OPTIONS } from '@/constants/doctors-filters';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
 import {
+  detectCurrentLocation,
   fetchDoctorById,
   selectDoctorDetailError,
   selectDoctorDetailStatus,
+  selectLocationError,
+  selectLocationLabel,
+  selectLocationPermission,
+  selectLocationSource,
+  selectLocationStatus,
+  selectPatientCoords,
   selectSelectedDoctor,
   selectSelectedDoctorId,
+  setManualLocation,
   useAppDispatch,
   useAppSelector,
 } from '@/store';
 import { theme } from '@/theme';
-
-const DEFAULT_LOCATION = LOCATION_OPTIONS[0] ?? 'Banjara Hills, Hyderabad';
+import type { ConsultationMode } from '@/types/doctors';
 
 /**
  * Dynamic Doctor Details Screen (`/doctors/[id]`).
@@ -50,31 +59,44 @@ export default function DoctorDetailsScreen() {
   const detailStatus = useAppSelector(selectDoctorDetailStatus);
   const detailError = useAppSelector(selectDoctorDetailError);
 
+  const patientCoords = useAppSelector(selectPatientCoords);
+  const locationLabel = useAppSelector(selectLocationLabel);
+  const locationSource = useAppSelector(selectLocationSource);
+  const locationStatus = useAppSelector(selectLocationStatus);
+  const locationPermission = useAppSelector(selectLocationPermission);
+  const locationError = useAppSelector(selectLocationError);
+
   const insets = useSafeAreaInsets();
   const { isMobile, isDesktop } = useBreakpoint();
 
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
-  const [location, setLocation] = useState(DEFAULT_LOCATION);
   const [locationOpen, setLocationOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<DoctorProfileTabId>('about');
+  const [bookingModal, setBookingModal] = useState<{
+    readonly open: boolean;
+    readonly mode?: ConsultationMode | undefined;
+    readonly clinicId?: string | undefined;
+    readonly day?: BookingDayId | undefined;
+  }>({ open: book === '1' });
 
   const [sectionOffsets, setSectionOffsets] = useState<Partial<Record<DoctorProfileTabId, number>>>(
     {},
   );
-  const [bookingOffsetY, setBookingOffsetY] = useState<number | null>(null);
   const [prevDoctorId, setPrevDoctorId] = useState(doctorId);
-  const didAutoScrollBooking = useRef(false);
 
-  // Reset tab & offset state when opening a different doctor profile.
+  // Reset tab & modal state when opening a different doctor profile.
   if (doctorId !== prevDoctorId) {
     setPrevDoctorId(doctorId);
-    setBookingOffsetY(null);
     setActiveTab('about');
+    setBookingModal({ open: book === '1' });
   }
 
+  // Request patient GPS coordinates on first visit if not yet prompted.
   useEffect(() => {
-    didAutoScrollBooking.current = false;
-  }, [doctorId]);
+    if (locationPermission === 'undetermined' && locationStatus === 'idle') {
+      void dispatch(detectCurrentLocation());
+    }
+  }, [dispatch, locationPermission, locationStatus]);
 
   // Fetch doctor profile via Redux thunk whenever `doctorId` changes.
   useEffect(() => {
@@ -89,23 +111,6 @@ export default function DoctorDetailsScreen() {
     (detailStatus === 'idle' ||
       detailStatus === 'loading' ||
       (selectedDoctorId !== doctorId && detailStatus !== 'failed'));
-
-  useEffect(() => {
-    if (
-      !isLoading &&
-      doctor !== null &&
-      book === '1' &&
-      bookingOffsetY !== null &&
-      !didAutoScrollBooking.current &&
-      !isDesktop
-    ) {
-      didAutoScrollBooking.current = true;
-      scrollRef.current?.scrollTo({
-        y: Math.max(0, bookingOffsetY - theme.spacing.md),
-        animated: true,
-      });
-    }
-  }, [book, bookingOffsetY, doctor, isDesktop, isLoading]);
 
   function handleBackToDoctors() {
     if (router.canGoBack()) {
@@ -126,16 +131,21 @@ export default function DoctorDetailsScreen() {
     }
   }
 
-  function scrollToBookingPanel() {
-    if (bookingOffsetY !== null) {
-      scrollRef.current?.scrollTo({
-        y: Math.max(0, bookingOffsetY - theme.spacing.md),
-        animated: true,
-      });
-    }
+  function openBookingModal(preset?: {
+    readonly mode: ConsultationMode;
+    readonly clinicId: string;
+    readonly day: BookingDayId;
+  }) {
+    setBookingModal({
+      open: true,
+      mode: preset?.mode,
+      clinicId: preset?.clinicId,
+      day: preset?.day,
+    });
   }
 
   const activeDoctor = !isLoading && selectedDoctorId === doctorId ? doctor : null;
+  const bookingTarget = activeDoctor ? toBookingDoctorTarget(activeDoctor) : null;
 
   const defaultFeeDisplay =
     activeDoctor?.consultationOptions[0]?.feeDisplay ??
@@ -144,7 +154,7 @@ export default function DoctorDetailsScreen() {
   return (
     <View style={styles.screen}>
       <DoctorsHeader
-        location={location}
+        location={locationLabel}
         showLocation={isMobile}
         onLocationPress={() => setLocationOpen(true)}
         onProfilePress={() => router.navigate('/profile')}
@@ -252,12 +262,10 @@ export default function DoctorDetailsScreen() {
 
                 {/* Inline Booking Card on Phones & Tablets */}
                 {!isDesktop ? (
-                  <View
-                    onLayout={(e) => {
-                      setBookingOffsetY(e.nativeEvent.layout.y);
-                    }}>
-                    <ProfileBookingCard doctor={activeDoctor} />
-                  </View>
+                  <ProfileBookingCard
+                    doctor={activeDoctor}
+                    onOpenBookingModal={openBookingModal}
+                  />
                 ) : null}
 
                 <View
@@ -272,7 +280,10 @@ export default function DoctorDetailsScreen() {
               {/* Right Booking Column on Desktop / Wide Screens */}
               {isDesktop ? (
                 <View style={styles.rightBookingColumn}>
-                  <ProfileBookingCard doctor={activeDoctor} />
+                  <ProfileBookingCard
+                    doctor={activeDoctor}
+                    onOpenBookingModal={openBookingModal}
+                  />
                 </View>
               ) : null}
             </View>
@@ -291,24 +302,40 @@ export default function DoctorDetailsScreen() {
               </View>
 
               <Pressable
-                onPress={scrollToBookingPanel}
+                onPress={() => openBookingModal()}
                 accessibilityRole="button"
-                accessibilityLabel="Book Consultation"
+                accessibilityLabel="Book Appointment"
                 style={({ pressed }) => [styles.stickyBookBtn, pressed && styles.primaryBtnPressed]}>
-                <Text style={styles.primaryBtnText}>Book Consultation</Text>
+                <Text style={styles.primaryBtnText}>Book Appointment</Text>
               </Pressable>
             </View>
           ) : null}
         </>
       )}
 
-      <ChoiceModal
+      <LocationPickerModal
         visible={locationOpen}
-        title="Choose location"
-        options={LOCATION_OPTIONS.map((item) => ({ value: item, label: item }))}
-        selectedValue={location}
-        onSelect={setLocation}
+        selectedLabel={locationLabel}
+        isLiveGps={locationSource === 'gps'}
+        isDetecting={locationStatus === 'loading'}
+        coords={patientCoords}
+        errorMessage={locationError}
+        onDetectGps={() => {
+          void dispatch(detectCurrentLocation());
+        }}
+        onSelectArea={(area) => {
+          dispatch(setManualLocation(area));
+        }}
         onClose={() => setLocationOpen(false)}
+      />
+
+      <BookAppointmentModal
+        visible={bookingModal.open && bookingTarget !== null}
+        doctor={bookingTarget}
+        initialMode={bookingModal.mode}
+        initialClinicId={bookingModal.clinicId}
+        initialDay={bookingModal.day}
+        onClose={() => setBookingModal((prev) => ({ ...prev, open: false }))}
       />
     </View>
   );
